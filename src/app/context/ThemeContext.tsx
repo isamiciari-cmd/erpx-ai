@@ -1,52 +1,67 @@
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import {
+  createContext, useContext, useLayoutEffect, useState, useSyncExternalStore, type ReactNode,
+} from 'react';
 
 type Theme = 'light' | 'dark';
+export type ThemePreference = Theme | 'system';
+
+const preferenceKey = 'erpx-theme';
+const darkMediaQuery = '(prefers-color-scheme: dark)';
 
 interface ThemeContextType {
   theme: Theme;
+  preference: ThemePreference;
   toggleTheme: () => void;
-  setTheme: (theme: Theme) => void;
+  setTheme: (preference: ThemePreference) => void;
 }
 
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
+function readPreference(): ThemePreference {
+  try {
+    const stored = localStorage.getItem(preferenceKey);
+    if (stored === 'light' || stored === 'dark') return stored;
+  } catch {
+    // The appearance still works when browser storage is unavailable.
+  }
+  return 'system';
+}
+
+function readSystemTheme(): Theme {
+  return window.matchMedia?.(darkMediaQuery).matches ? 'dark' : 'light';
+}
+
+function subscribeToSystemTheme(onChange: () => void) {
+  const media = window.matchMedia?.(darkMediaQuery);
+  media?.addEventListener('change', onChange);
+  return () => media?.removeEventListener('change', onChange);
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(() => {
-    // Check localStorage first
-    const stored = localStorage.getItem('erpx-theme');
-    if (stored === 'light' || stored === 'dark') {
-      return stored;
-    }
+  const [preference, setPreference] = useState(readPreference);
+  const systemTheme = useSyncExternalStore(subscribeToSystemTheme, readSystemTheme);
+  const theme = preference === 'system' ? systemTheme : preference;
 
-    return 'dark';
-  });
-
-  useEffect(() => {
-    // Apply theme to document
+  useLayoutEffect(() => {
     const root = document.documentElement;
-
-    if (theme === 'dark') {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    } else {
-      root.classList.add('light');
-      root.classList.remove('dark');
-    }
-
-    // Save to localStorage
-    localStorage.setItem('erpx-theme', theme);
+    root.classList.toggle('dark', theme === 'dark');
+    root.classList.toggle('light', theme === 'light');
+    root.style.colorScheme = theme;
   }, [theme]);
 
-  const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  const setTheme = (next: ThemePreference) => {
+    setPreference(next);
+    try {
+      localStorage.setItem(preferenceKey, next);
+    } catch {
+      // Keep the selection for the current session.
+    }
   };
 
-  const setTheme = (newTheme: Theme) => {
-    setThemeState(newTheme);
-  };
+  const toggleTheme = () => setTheme(theme === 'dark' ? 'light' : 'dark');
 
   return (
-    <ThemeContext.Provider value={{ theme, toggleTheme, setTheme }}>
+    <ThemeContext.Provider value={{ theme, preference, toggleTheme, setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

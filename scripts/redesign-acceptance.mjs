@@ -1129,7 +1129,7 @@ async function auditRoutes() {
         ensure(outline !== 'none', 'password_focus_not_visible');
         await page.getByRole('button', { name: language === 'ar' ? 'EN' : 'ع', exact: true }).click();
         await page.waitForFunction((dir) => document.documentElement.dir === dir, language === 'ar' ? 'ltr' : 'rtl');
-        await page.locator('#email').fill('tester@ui-test.invalid');
+        await page.locator('#email').fill('tester');
         await page.locator('#password').fill('synthetic-local-password');
         await page.locator('form button[type="submit"]').click();
         await page.waitForURL('**/dashboard');
@@ -1270,7 +1270,7 @@ try {
       try {
         await signedOut.page.goto(base + path);
         await signedOut.page.waitForURL('**/login');
-        await signedOut.page.locator('#email').fill('tester@ui-test.invalid');
+        await signedOut.page.locator('#email').fill('tester');
         await signedOut.page.locator('#password').fill('synthetic-local-password');
         await signedOut.page.locator('form button[type="submit"]').click();
         await signedOut.page.waitForURL('**' + path);

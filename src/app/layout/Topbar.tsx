@@ -20,6 +20,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { listInvoices, type Invoice } from '../../services/invoicesService';
 import { useTheme } from '../context/ThemeContext';
+import { ThemePreferenceSelect } from '../components/ThemePreferenceSelect';
 import { allWorkspaceLinks, workspaceAdminRoles } from './workspaceNavigation';
 import {
   EmptyState,
@@ -264,10 +265,10 @@ export default function Topbar({ onMenu }: { onMenu: () => void }) {
                     {t('shell.settings')}
                   </Link>
                 )}
-                <button className="ws-menu-item" onClick={toggleTheme}>
-                  {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-                  {t(theme === 'dark' ? 'shell.light' : 'shell.dark')}
-                </button>
+                <label className="ws-menu-item erpx-account-appearance">
+                  <span>{t('shell.theme')}</span>
+                  <ThemePreferenceSelect className="ws-input" />
+                </label>
                 <button
                   className="ws-menu-item"
                   onClick={() => void logout()}

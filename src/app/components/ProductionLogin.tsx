@@ -1,33 +1,39 @@
 import { useEffect, useRef, useState } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { useReducedMotion } from 'motion/react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
-  BarChart3,
-  TrendingUp,
-  Users,
-  DollarSign,
-  AlertCircle,
-  Globe,
-  Eye,
-  EyeOff,
+  AlertCircle, ArrowRight, ArrowUpRight, BarChart3, Eye, EyeOff, Globe,
+  Layers3, Package, ReceiptText,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedCopy } from '@/i18n/localizedCopy';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { supabase, isDemoMode, hasSupabaseConfig } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+import { useTheme } from '../context/ThemeContext';
+import { ThemePreferenceSelect } from './ThemePreferenceSelect';
 
 const LOGIN_INTRO_DURATION_MS = 10_000;
 const LOGIN_REQUEST_TIMEOUT_MS = 30_000;
+const ACCOUNT_SUFFIX = '@erpx-ai.com';
+
+function localUsername(value: string) {
+  const trimmed = value.trim();
+  return trimmed.toLowerCase().endsWith(ACCOUNT_SUFFIX) &&
+    trimmed.indexOf('@') === trimmed.lastIndexOf('@')
+    ? trimmed.slice(0, -ACCOUNT_SUFFIX.length)
+    : value;
+}
 // Main video from Outcrowd's CoreShift shot on Dribbble.
 const LOGIN_INTRO_VIDEO = 'https://cdn.dribbble.com/userupload/42824629/file/original-f0bde744caba8b9b04b7bc81e600350c.mp4';
 
 function LoginVerification({ arabic, showVideo }: { arabic: boolean; showVideo: boolean }) {
   const reduceMotion = useReducedMotion();
+  const { theme } = useTheme();
   const [videoFailed, setVideoFailed] = useState(false);
 
   return (
-    <main className="min-h-dvh grid place-items-center bg-white p-4 text-slate-900" dir={arabic ? 'rtl' : 'ltr'}>
+    <main className="erpx-login-verification min-h-dvh grid place-items-center p-4" data-theme={theme} dir={arabic ? 'rtl' : 'ltr'}>
       <div className="flex w-full max-w-3xl flex-col items-center gap-5">
         {showVideo && !reduceMotion && !videoFailed && (
           <video
@@ -49,6 +55,92 @@ function LoginVerification({ arabic, showVideo }: { arabic: boolean; showVideo: 
   );
 }
 
+function DarkWorkspacePreview({ arabic }: { arabic: boolean }) {
+  const previewRows = [
+    { reference: 'INV-2408', amount: '1,840.00', percentage: 78 },
+    { reference: 'INV-2407', amount: '975.00', percentage: 58 },
+    { reference: 'INV-2406', amount: '2,420.00', percentage: 94 },
+    { reference: 'INV-2405', amount: '680.00', percentage: 46 },
+    { reference: 'INV-2404', amount: '1,360.00', percentage: 70 },
+  ];
+
+  return (
+    <figure className="erpx-login-preview" dir={arabic ? 'rtl' : 'ltr'}>
+      <div className="erpx-login-diagram" aria-hidden="true">
+        <div className="erpx-login-art-window erpx-login-art-chart">
+          <div className="erpx-login-art-title"><BarChart3 size={16} />{arabic ? 'نظرة على المبيعات' : 'Sales overview'}</div>
+          <div className="erpx-login-art-total"><bdi>24,850</bdi> <span>{arabic ? 'ر.س' : 'SAR'}</span></div>
+          <div className="erpx-login-art-bars" dir="ltr">
+            {[27, 40, 31, 55, 49, 67, 53, 78, 63, 92, 76, 100, 86, 96].map((height, index) => (
+              <span key={index} style={{ height: height + '%' }} />
+            ))}
+          </div>
+        </div>
+        <div className="erpx-login-art-window erpx-login-art-invoices">
+          <div className="erpx-login-art-title"><ReceiptText size={16} />{arabic ? 'الفواتير' : 'Invoices'}</div>
+          <div className="erpx-login-art-row erpx-login-art-columns">
+            <span>{arabic ? 'رقم الفاتورة' : 'Invoice no.'}</span>
+            <span>{arabic ? 'المبلغ' : 'Amount'}</span>
+            <span>{arabic ? 'التحصيل' : 'Collection'}</span>
+          </div>
+          {previewRows.map(({ reference, amount, percentage }) => (
+            <div className="erpx-login-art-row" key={reference}>
+              <bdi>{reference}</bdi><bdi>{amount}</bdi>
+              <span className="erpx-login-art-progress"><span style={{ width: percentage + '%' }} /></span>
+            </div>
+          ))}
+        </div>
+        <div className="erpx-login-art-tile" data-tile="sales"><BarChart3 size={34} /></div>
+        <div className="erpx-login-art-tile" data-tile="inventory"><Package size={29} /></div>
+        <div className="erpx-login-art-tile" data-tile="invoices"><ReceiptText size={27} /></div>
+      </div>
+      <figcaption>{arabic ? 'معاينة ببيانات توضيحية' : 'Preview with sample data'}</figcaption>
+    </figure>
+  );
+}
+
+function LightWorkspacePreview({ arabic }: { arabic: boolean }) {
+  return (
+    <aside className="erpx-login-preview erpx-login-preview-light">
+      <div className="erpx-login-preview-copy">
+        <h2>{arabic ? 'تابع أعمالك من مكان واحد' : 'Run your business in one place'}</h2>
+        <p>{arabic ? 'المبيعات والمخزون والفوترة في مساحة عمل واحدة.' : 'Sales, inventory, and invoicing in one workspace.'}</p>
+      </div>
+
+      <figure className="erpx-login-figure">
+        <figcaption>{arabic ? 'معاينة ببيانات توضيحية' : 'Preview with sample data'}</figcaption>
+        <div className="erpx-login-sample" aria-hidden="true">
+          <div className="erpx-login-sample-main">
+            <div className="erpx-login-sample-label">
+              <span className="erpx-login-sample-icon"><BarChart3 size={17} /></span>
+              {arabic ? 'المبيعات' : 'Sales'}
+            </div>
+            <div className="erpx-login-sample-amount">
+              <strong><bdi>24,850</bdi></strong>
+              <span>{arabic ? 'ر.س' : 'SAR'}</span>
+            </div>
+            <div className="erpx-login-sample-chart" dir="ltr">
+              {[34, 45, 39, 64, 51, 72, 60, 92, 78, 100, 87, 96].map((height, index) => (
+                <span key={index} style={{ height: height + '%' }} />
+              ))}
+            </div>
+          </div>
+          <div className="erpx-login-sample-row">
+            <span className="erpx-login-sample-icon" data-type="inventory"><Package size={17} /></span>
+            <span>{arabic ? 'المخزون' : 'Inventory'}</span>
+            <bdi>128</bdi>
+          </div>
+          <div className="erpx-login-sample-row">
+            <span className="erpx-login-sample-icon" data-type="invoices"><ReceiptText size={17} /></span>
+            <span>{arabic ? 'الفواتير' : 'Invoices'}</span>
+            <bdi>32</bdi>
+          </div>
+        </div>
+      </figure>
+    </aside>
+  );
+}
+
 interface ProductionLoginProps {
   onLoginSuccess?: () => void;
 }
@@ -56,13 +148,14 @@ interface ProductionLoginProps {
 export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps) {
   const { t, i18n } = useTranslation();
   const copy = useLocalizedCopy();
+  const { theme } = useTheme();
   const arabic = (i18n.resolvedLanguage || i18n.language).startsWith('ar');
   const { signIn, currentUser, loading: authLoading } = useAuth();
   const navigate = useNavigate();
   const { state } = useLocation();
   const from = state?.from;
   const destination = typeof from === 'string' && /^\/printed-documents\/[\da-f-]{36}$/i.test(from) ? from : '/dashboard';
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(!hasSupabaseConfig && !isDemoMode ? 'إعدادات الاتصال بقاعدة البيانات غير مكتملة. تواصل مع مسؤول النظام.' : '');
@@ -84,13 +177,32 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
     navigate(destination, { replace: true });
   }, [isSubmitting, signInComplete, introComplete, authLoading, onLoginSuccess, navigate, destination]);
 
+  const accountEmail = () => {
+    const name = localUsername(username).trim();
+    if (!name) {
+      setError(arabic ? 'أدخل اسم المستخدم.' : 'Enter your username.');
+      return null;
+    }
+    if (name.includes('@')) {
+      setError(arabic ? 'استخدم اسم المستخدم أو عنوانًا من نطاق erpx-ai.com.' : 'Enter a username or an address from erpx-ai.com.');
+      return null;
+    }
+    if (/\s/.test(name)) {
+      setError(arabic ? 'لا يجوز أن يحتوي اسم المستخدم على مسافات.' : 'Your username cannot contain spaces.');
+      return null;
+    }
+    return name + ACCOUNT_SUFFIX;
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     if (attemptStartedAt.current !== null) return;
     setError('');
 
-    if (!email.trim() || !password.trim()) {
-      setError('Please enter both email and password.');
+    const email = accountEmail();
+    if (!email) return;
+    if (!password.trim()) {
+      setError(arabic ? 'أدخل كلمة المرور.' : 'Enter your password.');
       return;
     }
 
@@ -100,7 +212,7 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
     setIsSubmitting(true);
 
     try {
-      await signIn(email.trim(), password, LOGIN_REQUEST_TIMEOUT_MS);
+      await signIn(email, password, LOGIN_REQUEST_TIMEOUT_MS);
       setSignInComplete(true);
     } catch (err) {
       console.error('[Login] Unexpected sign-in error:', err);
@@ -111,16 +223,15 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
   };
 
   const handleForgotPassword = async () => {
+    if (attemptStartedAt.current !== null) return;
+    setError('');
+    const email = accountEmail();
+    if (!email) return;
     try {
       if (!hasSupabaseConfig || isDemoMode) {
         alert('استعادة كلمة المرور تحتاج اتصالاً مهيأً بقاعدة البيانات.');
         return;
       }
-      if (!email) {
-        alert(t('auth.enterEmailFirst'));
-        return;
-      }
-
       const { error } = await supabase.auth.resetPasswordForEmail(email, {
         redirectTo: `${window.location.origin}/reset-password`,
       });
@@ -138,217 +249,114 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
   };
 
   if (isSubmitting) return <LoginVerification arabic={arabic} showVideo={!introComplete} />;
-  if (authLoading) return <div role="status" className="min-h-screen bg-black p-8 text-white">
-    {arabic ? 'جارٍ التحقق من الهوية…' : 'Verifying your identity…'}
-  </div>;
+  if (authLoading) return <LoginVerification arabic={arabic} showVideo={false} />;
   if (currentUser) return <Navigate to={destination} replace />;
 
   return (
-    <div className="erpx-login flex bg-black">
-      {/* Left side - Illustration */}
-      <motion.div
-        initial={{ opacity: 0, x: -50 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.8 }}
-        className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-gray-950 via-blue-950 to-gray-950 items-center justify-center relative overflow-hidden"
-      >
-        {/* Background glow */}
-        <div className="absolute inset-0 flex items-center justify-center">
-          <div className="w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
-        </div>
-
-        {/* Content */}
-        <div className="relative z-10 max-w-md px-8">
-          <motion.h2
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.6 }}
-            className="text-4xl font-bold text-white mb-4"
-          >
-            {t('welcome.title')}
-          </motion.h2>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.4, duration: 0.6 }}
-            className="text-gray-400 mb-12"
-          >
-            {t('welcome.subtitle')}
-          </motion.p>
-
-          {/* Feature cards */}
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { icon: BarChart3, label: t('welcome.analytics') },
-              { icon: TrendingUp, label: t('welcome.growth') },
-              { icon: Users, label: t('welcome.team') },
-              { icon: DollarSign, label: t('welcome.revenue') },
-            ].map((feature, i) => (
-              <motion.div
-                key={feature.label}
-                initial={{ opacity: 0, scale: 0.8 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ delay: 0.5 + i * 0.1, duration: 0.4 }}
-                className="bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl p-4 hover:bg-white/10 transition-all"
-              >
-                <feature.icon className="w-8 h-8 text-blue-400 mb-2" />
-                <p className="text-sm text-gray-300">{feature.label}</p>
-              </motion.div>
-            ))}
-          </div>
-        </div>
-
-        {/* Grid overlay */}
-        <div className="absolute inset-0 bg-[linear-gradient(rgba(59,130,246,0.03)_1px,transparent_1px),linear-gradient(90deg,rgba(59,130,246,0.03)_1px,transparent_1px)] bg-[size:50px_50px]" />
-      </motion.div>
-
-      {/* Right side - Login form */}
-      <motion.div
-        initial={{ opacity: 0, x: 50 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ duration: 0.8 }}
-        className="erpx-login-panel w-full lg:w-1/2"
-      >
-        {/* Language Switcher and Website Button - Top Right */}
-        <div className="erpx-login-toolbar">
-          <LanguageSwitcher variant="compact" />
-          <Link to="/">
-            <motion.div
-              initial={{ opacity: 0, y: -20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.2, duration: 0.6 }}
-              className="flex items-center gap-2 px-6 py-3 bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg text-white transition-all group cursor-pointer"
-            >
-              <Globe className="w-5 h-5 text-blue-400 group-hover:text-blue-300 transition-colors" />
-              <span className="text-sm font-semibold">{t('auth.visitWebsite')}</span>
-            </motion.div>
+    <main className="erpx-login" data-theme={theme} dir={arabic ? 'rtl' : 'ltr'}>
+      <div className="erpx-login-frame">
+        <header className="erpx-login-header">
+          <Link to="/" className="erpx-login-brand" aria-label="ERPX-AI">
+            <span className="erpx-login-mark"><Layers3 size={20} aria-hidden="true" /></span>
+            <bdi>ERPX<span>-AI</span></bdi>
           </Link>
-        </div>
-
-        <div className="erpx-login-content w-full max-w-md">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.3, duration: 0.6 }}
-            className="mb-12"
-          >
-            <h1 className="text-3xl font-bold text-white mb-2">{t('auth.signIn')}</h1>
-            <p className="text-gray-400">{t('auth.enterCredentials')}</p>
-          </motion.div>
-
-          {isDemoMode && <p className="mb-4 text-sm text-amber-400" role="status">وضع تجريبي محلي: لا يمثل اتصالاً بقاعدة بيانات الإنتاج.</p>}
-          <form onSubmit={handleLogin} className="space-y-6" aria-busy={isSubmitting}>
-            {error && (
-              <motion.div
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                role="alert"
-                id="login-error"
-                className="p-4 bg-red-500/10 border border-red-500/50 rounded-lg flex items-start gap-3"
-              >
-                <AlertCircle className="w-5 h-5 text-red-500 mt-0.5 flex-shrink-0" />
-                <p className="text-sm text-red-400">{error}</p>
-              </motion.div>
-            )}
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.6 }}
-            >
-              <label htmlFor="email" className="block text-sm text-gray-400 mb-2">
-                {t('auth.email')}
-              </label>
-              <input
-                id="email"
-                dir="ltr"
-                aria-describedby={error ? "login-error" : undefined}
-                type="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="erpx-login-input"
-                placeholder="you@company.com"
-                required
-                autoComplete="email"
-              />
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.6 }}
-            >
-              <label htmlFor="password" className="block text-sm text-gray-400 mb-2">
-                {t('auth.password')}
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  dir="ltr"
-                  aria-describedby={error ? "login-error" : undefined}
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className="erpx-login-input erpx-login-password"
-                  placeholder="••••••••"
-                  required
-                  autoComplete="current-password"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  aria-label={showPassword ? (arabic ? "إخفاء كلمة المرور" : "Hide password") : (arabic ? "إظهار كلمة المرور" : "Show password")}
-                  className="erpx-login-visibility"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-            </motion.div>
-
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.6 }}
-              className="flex items-center justify-between"
-            >
-              <button
-                type="button"
-                onClick={handleForgotPassword}
-                className="text-sm text-blue-400 hover:text-blue-300 transition-colors"
-              >
-                {t('auth.forgotPassword')}
-              </button>
-            </motion.div>
-
-            <motion.button
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7, duration: 0.6 }}
-              type="submit"
-              disabled={isSubmitting || (!hasSupabaseConfig && !isDemoMode)}
-              className="erpx-login-submit w-full rounded-lg font-semibold disabled:cursor-not-allowed disabled:opacity-70"
-            >
-              {isSubmitting ? (arabic ? 'جارٍ تسجيل الدخول…' : 'Signing in…') : t('auth.signIn')}
-            </motion.button>
-          </form>
-
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8, duration: 0.6 }}
-            className="mt-8 space-y-4"
-          >
-            {/* Register New Company Button */}
-            <Link
-              to="/register"
-              className="block w-full py-3 px-6 erpx-login-register text-white rounded-lg font-semibold transition-all text-center"
-            >
-              {t('auth.registerNewCompany')}
+          <div className="erpx-login-toolbar">
+            <ThemePreferenceSelect className="erpx-login-appearance" />
+            <LanguageSwitcher variant="compact" className="erpx-login-language" />
+            <Link to="/" className="erpx-login-website">
+              <Globe size={16} aria-hidden="true" />
+              {t('auth.visitWebsite')}
+              <ArrowUpRight size={14} aria-hidden="true" />
             </Link>
+          </div>
+        </header>
 
-          </motion.div>
+        <div className="erpx-login-layout">
+          <section className="erpx-login-panel" dir={arabic ? 'rtl' : 'ltr'} aria-labelledby="login-heading">
+            <div className="erpx-login-content">
+              <h1 id="login-heading">{t('auth.signIn')}</h1>
+              <p className="erpx-login-intro">{t('auth.enterCredentials')}</p>
+
+              {isDemoMode && (
+                <p className="erpx-login-notice" role="status">
+                  {arabic ? 'وضع تجريبي محلي: لا يمثل اتصالاً بقاعدة بيانات الإنتاج.' : 'Local demo mode. No connection to the production database.'}
+                </p>
+              )}
+              <form onSubmit={handleLogin} className="erpx-login-form" noValidate>
+                {error && (
+                  <div role="alert" id="login-error" className="erpx-login-error">
+                    <AlertCircle size={18} aria-hidden="true" />
+                    <p>{error}</p>
+                  </div>
+                )}
+
+                <div className="erpx-login-field">
+                  <label htmlFor="email">{arabic ? 'اسم المستخدم' : 'Username'}</label>
+                  <div className="erpx-login-input erpx-login-username" dir="ltr">
+                    <input
+                      id="email"
+                      dir="ltr"
+                      aria-describedby={error ? 'login-email-domain login-error' : 'login-email-domain'}
+                      type="text"
+                      value={username}
+                      onChange={(e) => setUsername(localUsername(e.target.value))}
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
+                      required
+                      autoComplete="username"
+                    />
+                    <span id="login-email-domain">{ACCOUNT_SUFFIX}</span>
+                  </div>
+                </div>
+
+                <div className="erpx-login-field">
+                  <label htmlFor="password">{t('auth.password')}</label>
+                  <div className="erpx-login-password-wrap" dir="ltr">
+                    <input
+                      id="password"
+                      aria-describedby={error ? 'login-error' : undefined}
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="erpx-login-input erpx-login-password"
+                      placeholder="••••••••"
+                      required
+                      autoComplete="current-password"
+                    />
+                    <button
+                      type="button"
+                      aria-controls="password"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? (arabic ? 'إخفاء كلمة المرور' : 'Hide password') : (arabic ? 'إظهار كلمة المرور' : 'Show password')}
+                      className="erpx-login-visibility"
+                    >
+                      {showPassword ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+                    </button>
+                  </div>
+                  <button type="button" onClick={handleForgotPassword} className="erpx-login-forgot">
+                    {t('auth.forgotPassword')}
+                  </button>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={!hasSupabaseConfig && !isDemoMode}
+                  className="erpx-login-submit"
+                >
+                  {t('auth.signIn')}
+                  <ArrowRight size={17} aria-hidden="true" />
+                </button>
+              </form>
+
+              <Link to="/register" className="erpx-login-register">
+                {t('auth.registerNewCompany')}
+              </Link>
+            </div>
+          </section>
+          {theme === 'dark' ? <DarkWorkspacePreview arabic={arabic} /> : <LightWorkspacePreview arabic={arabic} />}
         </div>
-      </motion.div>
-    </div>
+      </div>
+    </main>
   );
 }
