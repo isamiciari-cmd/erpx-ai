@@ -30,6 +30,7 @@ function mapAddress(
     citySubdivisionName: address.district,
     cityName: address.city,
     postalZone: address.postalCode,
+    countrySubentity: address.countrySubentity,
     countryCode: address.countryCode,
   };
 }

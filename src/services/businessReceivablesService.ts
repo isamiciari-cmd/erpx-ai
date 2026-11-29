@@ -7,8 +7,17 @@ function live() {
 export async function issueBusinessInvoice(invoiceId: string): Promise<Invoice> {
   live();
   const { data, error } = await supabase.rpc('issue_invoice', { p_invoice_id: invoiceId });
+  if (error?.code === 'ERPX_ZATCA_FIELDS' && typeof error.details === 'string') {
+    const fields = error.details.split(',').filter(field => /^[A-Za-z0-9_.\[\]]{1,80}$/.test(field));
+    if (fields.length) throw new InvoicePreparationFieldsError(fields);
+  }
   if (error) throw new Error(error.message);
   return data as Invoice;
+}
+export class InvoicePreparationFieldsError extends Error {
+  constructor(readonly fields: string[]) {
+    super('Required invoice preparation fields are missing.');
+  }
 }
 export async function recordBusinessReceipt(
   invoiceId: string,

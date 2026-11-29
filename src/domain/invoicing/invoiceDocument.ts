@@ -19,6 +19,7 @@ export interface InvoiceAddress {
   city?: string;
   district?: string;
   postalCode?: string;
+  countrySubentity?: string;
   countryCode: string;
 }
 

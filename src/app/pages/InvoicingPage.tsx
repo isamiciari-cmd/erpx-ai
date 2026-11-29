@@ -17,12 +17,14 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { isDemoMode } from '../../lib/supabase';
+import { downloadClearedInvoiceXml } from '../../services/zatcaClearanceService';
 import { listInvoices, getInvoice, type Invoice } from '../../services/invoicesService';
 import { listProducts, type Product } from '../../services/productsService';
 import { createCustomer, listCustomers, type Customer } from '../../services/customersService';
 import { saveInvoiceDraft } from '../../services/invoiceDraftService';
 import {
   issueBusinessInvoice,
+  InvoicePreparationFieldsError,
   recordBusinessReceipt,
   listBusinessReceipts,
 } from '../../services/businessReceivablesService';
@@ -47,6 +49,7 @@ import {
 
 type DraftLine = { product_id: string; quantity: number; discount_percentage: number };
 type Detail = Invoice & {
+  prepared_standard_snapshot?: import('../../domain/zatca/zatcaTypes').ZatcaInvoice;
   lines?: {
     id?: string;
     description?: string;
@@ -350,13 +353,15 @@ export default function InvoicingPage() {
       const result = await issueBusinessInvoice(invoice.id);
       if (scope !== generation.current) return;
       setIssueTarget(undefined);
-      setNotice({ key: 'invoices.issued', number: invoice.invoice_number });
+      setNotice({ key: 'invoices.issued', number: result.invoice_number });
       if (selected?.id === invoice.id) await view(result);
       await load();
-    } catch {
+    } catch (error) {
       if (scope === generation.current) {
         setIssueTarget(undefined);
-        setDetailError('errors.issue');
+        setDetailError(error instanceof InvoicePreparationFieldsError
+          ? `${format.isRtl ? 'حقول مطلوبة قبل الإصدار' : 'Required before issuing'}: ${error.fields.join(', ')}`
+          : 'errors.issue');
       }
     } finally {
       lock.current = false;
@@ -448,9 +453,16 @@ export default function InvoicingPage() {
           : ((await getInvoice(invoice.id)) as Detail | null);
       if (!detail || detail.company_id !== companyId) throw new Error();
       if (scope !== generation.current) return;
+      const prepared = detail.prepared_standard_snapshot;
+      const rows = prepared
+        ? prepared.lines.map(line => ({
+          description: line.itemName, quantity: line.quantity, unit_price: line.unitPrice,
+          vat_amount: line.taxAmount, line_total: line.lineExtensionAmount,
+        }))
+        : detail.lines || [];
       await printReport(
         `${t('invoices.standardInvoice')} ${invoice.invoice_number}`,
-        (detail.lines || []).map((line) => ({
+        rows.map((line) => ({
           [t('common.description')]: line.description,
           [t('common.quantity')]: line.quantity,
           [t('invoices.unitPrice')]: line.unit_price,
@@ -458,15 +470,33 @@ export default function InvoicingPage() {
           [t('invoices.lineNet')]: line.line_total,
         })),
         {
-          [t('common.customer')]: customerName(invoice),
+          [t('common.customer')]: prepared?.buyer?.legalName ?? customerName(invoice),
+          ...(prepared ? {
+            [format.isRtl ? 'البائع' : 'Seller']: prepared.seller.legalName,
+            [format.isRtl ? 'قبل الضريبة' : 'Before VAT']: format.money(prepared.monetaryTotals.taxExclusiveAmount, prepared.currencyCode),
+          } : {}),
           [t('common.status')]: labelStatus(invoice.status),
-          [t('common.total')]: format.money(invoice.total_amount, invoice.currency_code),
-          [t('common.vat')]: format.money(invoice.vat_amount, invoice.currency_code),
+          [t('common.total')]: format.money(prepared?.monetaryTotals.taxInclusiveAmount ?? invoice.total_amount, invoice.currency_code),
+          [t('common.vat')]: format.money(prepared?.taxTotal.taxAmount ?? invoice.vat_amount, invoice.currency_code),
           [t('common.paid')]: format.money(invoice.amount_paid, invoice.currency_code),
+          ...(detail.clearance_status !== 'cleared' ? {
+            [format.isRtl ? 'حالة التخليص' : 'Clearance']: format.isRtl
+              ? 'معاينة غير مخلّصة — غير مخصصة للمشاركة الرسمية'
+              : 'Uncleared preview — not for official sharing',
+          } : {}),
         },
         companyId,
         format.isRtl,
+        prepared ? 'portrait' : 'landscape',
       );
+    } catch {
+      if (scope === generation.current) setError('errors.print');
+    }
+  }
+  async function downloadClearedInvoice(invoice: Invoice) {
+    const scope = generation.current;
+    try {
+      await downloadClearedInvoiceXml(invoice, () => scope === generation.current);
     } catch {
       if (scope === generation.current) setError('errors.print');
     }
@@ -1275,6 +1305,11 @@ export default function InvoicingPage() {
                       </StatusBadge>
                     </dd>
                   </div>
+                )}
+                {selected.clearance_status === 'cleared' && (
+                  <Button type="button" onClick={() => void downloadClearedInvoice(selected)}>
+                    {format.isRtl ? 'تنزيل XML المخلّص' : 'Download cleared XML'}
+                  </Button>
                 )}
                 {selected.clearance_status && (
                   <div>

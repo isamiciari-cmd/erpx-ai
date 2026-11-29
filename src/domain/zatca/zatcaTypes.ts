@@ -48,6 +48,7 @@ export interface ZatcaAddress {
   citySubdivisionName?: string;
   cityName?: string;
   postalZone?: string;
+  countrySubentity?: string;
   countryCode: string;
 }
 

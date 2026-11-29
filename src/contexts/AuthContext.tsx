@@ -18,7 +18,7 @@ interface AuthState {
 }
 
 interface AuthContextType extends AuthState {
-  signIn: (email: string, password: string) => Promise<void>;
+  signIn: (email: string, password: string, timeoutMs?: number) => Promise<void>;
   signUp: (email: string, password: string, userData: unknown) => Promise<void>;
   signOut: () => Promise<void>;
   refreshAccess: () => Promise<void>;
@@ -173,7 +173,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [applySession]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
+  const signIn = useCallback(async (email: string, password: string, timeoutMs?: number) => {
     if (isDemoMode) {
       const next = demoState(email.trim().toLowerCase());
       generationRef.current++;
@@ -183,7 +183,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
     if (!hasSupabaseConfig) throw configError();
-    const { data, error } = await withAuthTimeout(supabase.auth.signInWithPassword({ email: email.trim(), password }));
+    const { data, error } = await withAuthTimeout(supabase.auth.signInWithPassword({ email: email.trim(), password }), timeoutMs);
     if (error) throw error;
     if (!data.session) throw new Error('Sign-in did not create an authenticated session.');
     await applySession(data.session);

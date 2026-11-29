@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import {
   BarChart3,
@@ -16,6 +16,38 @@ import { useLocalizedCopy } from '@/i18n/localizedCopy';
 import { LanguageSwitcher } from '../../components/LanguageSwitcher';
 import { supabase, isDemoMode, hasSupabaseConfig } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
+
+const LOGIN_INTRO_DURATION_MS = 10_000;
+const LOGIN_REQUEST_TIMEOUT_MS = 30_000;
+// Main video from Outcrowd's CoreShift shot on Dribbble.
+const LOGIN_INTRO_VIDEO = 'https://cdn.dribbble.com/userupload/42824629/file/original-f0bde744caba8b9b04b7bc81e600350c.mp4';
+
+function LoginVerification({ arabic, showVideo }: { arabic: boolean; showVideo: boolean }) {
+  const reduceMotion = useReducedMotion();
+  const [videoFailed, setVideoFailed] = useState(false);
+
+  return (
+    <main className="min-h-dvh grid place-items-center bg-white p-4 text-slate-900" dir={arabic ? 'rtl' : 'ltr'}>
+      <div className="flex w-full max-w-3xl flex-col items-center gap-5">
+        {showVideo && !reduceMotion && !videoFailed && (
+          <video
+            src={LOGIN_INTRO_VIDEO}
+            autoPlay
+            muted
+            playsInline
+            loop
+            onError={() => setVideoFailed(true)}
+            aria-hidden="true"
+            className="w-full max-h-[68dvh] object-contain"
+          />
+        )}
+        <p role="status" className="text-center text-sm font-medium">
+          {arabic ? 'جارٍ التحقق من الهوية…' : 'Verifying your identity…'}
+        </p>
+      </div>
+    </main>
+  );
+}
 
 interface ProductionLoginProps {
   onLoginSuccess?: () => void;
@@ -35,30 +67,45 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(!hasSupabaseConfig && !isDemoMode ? 'إعدادات الاتصال بقاعدة البيانات غير مكتملة. تواصل مع مسؤول النظام.' : '');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [introComplete, setIntroComplete] = useState(false);
+  const [signInComplete, setSignInComplete] = useState(false);
+  const attemptStartedAt = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isSubmitting || attemptStartedAt.current === null) return;
+    const remaining = LOGIN_INTRO_DURATION_MS - (performance.now() - attemptStartedAt.current);
+    const timer = window.setTimeout(() => setIntroComplete(true), Math.max(0, remaining));
+    return () => window.clearTimeout(timer);
+  }, [isSubmitting]);
+
+  useEffect(() => {
+    if (!isSubmitting || !signInComplete || !introComplete || authLoading) return;
+    onLoginSuccess?.();
+    navigate(destination, { replace: true });
+  }, [isSubmitting, signInComplete, introComplete, authLoading, onLoginSuccess, navigate, destination]);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (attemptStartedAt.current !== null) return;
     setError('');
-
-    if (isSubmitting) {
-      return;
-    }
 
     if (!email.trim() || !password.trim()) {
       setError('Please enter both email and password.');
       return;
     }
 
+    attemptStartedAt.current = performance.now();
+    setIntroComplete(false);
+    setSignInComplete(false);
     setIsSubmitting(true);
 
     try {
-      await signIn(email.trim(), password);
-      onLoginSuccess?.();
-      navigate(destination, { replace: true });
+      await signIn(email.trim(), password, LOGIN_REQUEST_TIMEOUT_MS);
+      setSignInComplete(true);
     } catch (err) {
       console.error('[Login] Unexpected sign-in error:', err);
       setError(err instanceof Error ? err.message : 'Unable to sign in. Please try again.');
-    } finally {
+      attemptStartedAt.current = null;
       setIsSubmitting(false);
     }
   };
@@ -90,7 +137,10 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
     }
   };
 
-  if (authLoading) return <div role="status" className="min-h-screen bg-black text-white p-8">جارٍ التحقق من الهوية…</div>;
+  if (isSubmitting) return <LoginVerification arabic={arabic} showVideo={!introComplete} />;
+  if (authLoading) return <div role="status" className="min-h-screen bg-black p-8 text-white">
+    {arabic ? 'جارٍ التحقق من الهوية…' : 'Verifying your identity…'}
+  </div>;
   if (currentUser) return <Navigate to={destination} replace />;
 
   return (

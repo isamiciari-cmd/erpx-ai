@@ -70,6 +70,7 @@ export async function printReport(
   meta: Record<string, string> = {},
   companyId?: string,
   arabic = document.documentElement.dir === 'rtl',
+  orientation: 'landscape' | 'portrait' = 'landscape',
 ) {
   const headers = rows.length ? Object.keys(rows[0]) : [];
 
@@ -105,7 +106,7 @@ export async function printReport(
 <title>${escapeHtml(title)}</title>
 <style>
 @page {
-  size: A4 landscape;
+  size: A4 ${orientation};
   margin: 12mm;
 }
 

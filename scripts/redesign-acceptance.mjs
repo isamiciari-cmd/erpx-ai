@@ -18,16 +18,18 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const unifiedPreview = process.argv.includes('--assistant-preview');
 const launcherOnly = process.argv.includes('--assistant-launcher');
 const printingOnly = process.argv.includes('--document-printing');
+const zatcaIssuance = process.argv.includes('--zatca-issuance');
 const receiptPreview = unifiedPreview || process.argv.includes('--assistant-receipt');
 const receiptPostgres = unifiedPreview || (receiptPreview && process.argv.includes('--receipt-postgres'));
 const finalReview = process.argv.includes('--final');
 const visualOnly = finalReview || process.argv.includes('--visual');
-const skipInteractions = printingOnly || launcherOnly || receiptPreview || (visualOnly && !process.argv.includes('--quick'));
-const output = resolve(root, printingOnly ? '.tmp/document-printing' : launcherOnly ? '.tmp/assistant-launcher' : unifiedPreview ? '.tmp/assistant-preview' : receiptPostgres ? '.tmp/assistant-receipt-postgres-ui' : receiptPreview ? '.tmp/assistant-receipt' : finalReview ? '.tmp/ui-final-review' : visualOnly ? '.tmp/ui-visual-review' : '.tmp/ui-redesign');
+const skipInteractions = zatcaIssuance || printingOnly || launcherOnly || receiptPreview || (visualOnly && !process.argv.includes('--quick'));
+const output = resolve(root, zatcaIssuance ? '.tmp/zatca-issuance-ui' : printingOnly ? '.tmp/document-printing' : launcherOnly ? '.tmp/assistant-launcher' : unifiedPreview ? '.tmp/assistant-preview' : receiptPostgres ? '.tmp/assistant-receipt-postgres-ui' : receiptPreview ? '.tmp/assistant-receipt' : finalReview ? '.tmp/ui-final-review' : visualOnly ? '.tmp/ui-visual-review' : '.tmp/ui-redesign');
 const printSnapshots = [];
 let printLogo;
 let receiptFixture;
 let receiptDatabase;
+let zatcaFixture;
 const API = 'https://erpx-ui-test.supabase.co';
 const uuid = (index) => `aaaaaaaa-aaaa-4aaa-8aaa-${String(index).padStart(12, '0')}`;
 const companyId = uuid(1),
@@ -565,7 +567,7 @@ async function mockContext(browser, base, language, variant = 'normal', dark = f
     locale: language === 'ar' ? 'ar-SA' : 'en-GB',
     timezoneId: 'Asia/Riyadh',
     reducedMotion: 'reduce',
-    serviceWorkers: printingOnly ? 'allow' : 'block',
+    serviceWorkers: printingOnly || zatcaIssuance ? 'allow' : 'block',
     acceptDownloads: true,
   });
   await context.addInitScript(
@@ -613,7 +615,7 @@ async function mockContext(browser, base, language, variant = 'normal', dark = f
         body: method === 'HEAD' ? '' : JSON.stringify(body),
       });
     if (method === 'OPTIONS') return reply(null, 204);
-    if (printingOnly && target.pathname === '/rest/v1/company_logos') {
+    if ((printingOnly || zatcaIssuance) && target.pathname === '/rest/v1/company_logos') {
       if (method === 'POST') {
         printLogo = request.postDataJSON().image_data;
         return reply(null, 201);
@@ -624,7 +626,7 @@ async function mockContext(browser, base, language, variant = 'normal', dark = f
       }
       return reply(printLogo ? [{ image_data:printLogo }] : []);
     }
-    if (printingOnly && target.pathname === '/rest/v1/printed_documents') {
+    if ((printingOnly || zatcaIssuance) && target.pathname === '/rest/v1/printed_documents') {
       if (method === 'POST') {
         printSnapshots.push(request.postDataJSON());
         return reply(null, 201);
@@ -652,6 +654,21 @@ async function mockContext(browser, base, language, variant = 'normal', dark = f
       return reply(syntheticSession());
     if (target.pathname.startsWith('/rest/v1/rpc/') && method === 'POST') {
       const rpc = target.pathname.split('/').at(-1);
+      if (zatcaIssuance && rpc === 'issue_invoice' && session &&
+          await request.headerValue('authorization') === 'Bearer ' + session.access_token &&
+          body?.p_invoice_id === state.zatcaInvoiceId) {
+        try {
+          state.zatcaResult = await zatcaFixture.issue(zatcaFixture.actor, state.zatcaInvoiceId);
+          if (state.dropZatcaResponse) {
+            state.dropZatcaResponse = false;
+            return route.abort('failed');
+          }
+          return reply({ ...state.zatcaResult.invoice, company_id:companyId });
+        } catch (error) {
+          return reply({ message:'Invoice preparation failed', code:error.fields ? 'ERPX_ZATCA_FIELDS' : 'PREPARATION_FAILED',
+            details:error.fields?.join(',') },422);
+        }
+      }
       if (receiptPreview && receiptActor && state.normalReceipt && rpc === 'record_invoice_payment') {
         const invoice = state.normalReceipt;
         if (await request.headerValue('authorization') !== 'Bearer ' + session?.access_token ||
@@ -860,7 +877,10 @@ async function mockContext(browser, base, language, variant = 'normal', dark = f
       // The mocked profile uses the browser fixture's company ID; SQL still
       // reads only the authenticated actor's original company.
       const invoiceRead = unifiedPreview && session && state.assistantInvoiceReport && table === 'invoices';
-      const records = invoiceRead
+      const records = zatcaIssuance && state.zatcaInvoiceId && table === 'invoices'
+        ? [{ ...await zatcaFixture.invoice(state.zatcaInvoiceId), company_id:companyId,
+          ...(state.clearanceStatus ? { clearance_status:state.clearanceStatus } : {}) }]
+        : invoiceRead
         ? (await receiptFixture.assistantInvoices(receiptActor ?? receiptFixture.actor))
           .filter(row => row.invoice_number === state.assistantInvoiceReport)
           .map(row => ({ ...row, company_id: companyId, branch_id: branchId }))
@@ -941,7 +961,9 @@ const report = {
   unexpectedWrites: [],
   pageErrors: [],
   limitations: [
-    receiptPostgres
+    zatcaIssuance
+      ? 'Browser authentication and clearance responses are synthetic. Issuance uses an isolated, loopback PostgreSQL server.'
+      : receiptPostgres
       ? 'Browser authentication and provider replies are synthetic. Receipt operations use independent connections to an isolated, loopback PostgreSQL server.'
       : 'All records, authentication and provider replies use synthetic HTTP fixtures.',
     'External payments, invitations, tax submissions and production requests are blocked.',
@@ -1149,6 +1171,63 @@ try {
   });
   base = `http://127.0.0.1:${server.httpServer.address().port}`;
   browser = await chromium.launch({ headless: true });
+  if (zatcaIssuance) await record('zatca-standard-issuance', async item => {
+    const { openZatcaIssuanceFixture } = await import('../database/tests/zatca-issuance-fixture.mjs');
+    const { submissionOutcome } = await import('../supabase/functions/_shared/zatcaPayload.ts');
+    zatcaFixture = await openZatcaIssuanceFixture();
+    const { context,page,state } = await mockContext(browser,base,'ar','normal',true);
+    try {
+      state.zatcaInvoiceId = await zatcaFixture.draft();
+      const open = async number => {
+        await ready(page,'/finance/invoicing');
+        await page.getByRole('row').filter({hasText:number}).getByRole('button').first().click();
+      };
+      const confirm = async () => {
+        await page.getByRole('button',{name:'إصدار الفاتورة',exact:true}).first().click();
+        await page.getByRole('button',{name:'إصدار الفاتورة',exact:true}).last().click();
+      };
+      item.stage = 'reject missing fields before accounting';
+      const draft = await zatcaFixture.invoice(state.zatcaInvoiceId);
+      await open(draft.invoice_number);
+      await confirm();
+      await page.getByText(/buyer\.streetName/).waitFor();
+      assert.equal((await zatcaFixture.invoice(state.zatcaInvoiceId)).status,'draft');
+      await zatcaFixture.completeBuyer();
+      item.stage = 'issue via invoice workspace and lose response after commit';
+      await open(draft.invoice_number);
+      state.dropZatcaResponse = true;
+      await confirm();
+      await page.getByText(/تعذر إصدار الفاتورة/).waitFor();
+      const result = state.zatcaResult;
+      assert.equal(result.invoice.status,'issued');
+      assert.equal((await zatcaFixture.issue(zatcaFixture.actor,state.zatcaInvoiceId)).uuid,result.uuid);
+      item.stage = 'print frozen A4 after changing customer';
+      await zatcaFixture.changeBuyer();
+      await open(result.final_number);
+      const printed = page.waitForResponse(response => response.url().endsWith('/printed_documents') && response.request().method() === 'POST');
+      await page.getByRole('button',{name:'طباعة الفاتورة',exact:true}).click();
+      assert.equal((await printed).status(),201);
+      const html = printSnapshots.at(-1).html;
+      assert.ok(html.includes('size: A4 portrait'));
+      assert.ok(html.includes('معاينة غير مخلّصة'));
+      assert.ok(html.includes(result.snapshot.buyer.legalName));
+      assert.ok(!html.includes('Changed after issue'));
+      const normalized = html.replace(/[٠-٩]/g, char => String('٠١٢٣٤٥٦٧٨٩'.indexOf(char)));
+      for (const value of [100,15,115]) assert.match(normalized,new RegExp(`>[^<>]*\\b${value}\\b[^<>]*<`));
+      await writeFile(resolve(output,'a4.html'),html);
+      await writeFile(resolve(output,'standard.xml'),result.xml);
+      item.stage = 'block official download after rejected or unknown clearance';
+      for (const response of [[400,{clearanceStatus:'NOT_CLEARED'}],[502,null]]) {
+        state.clearanceStatus = submissionOutcome('clearance',...response,result.uuid);
+        await open(result.final_number);
+        await page.getByRole('button',{name:'طباعة الفاتورة',exact:true}).waitFor();
+        assert.equal(await page.getByRole('button',{name:'تنزيل XML المخلّص'}).count(),0);
+      }
+      item.evidence = { missingFields:true, invoice:result.final_number, amount:[100,15,115],
+        a4MatchesFrozenSnapshot:true, responseLossReplayed:true, rejectedAndUnknownDownloadBlocked:true };
+      delete item.stage;
+    } finally { collect(state); await context.close(); }
+  });
   if (printingOnly) await record('company-logo-and-pdf', async item => {
     const { context,page,state } = await mockContext(browser,base,'en');
     try {
@@ -1891,6 +1970,7 @@ try {
     /* No raw runtime stacks in reports. */
   }
   await receiptFixture?.close();
+  await zatcaFixture?.close();
   report.finishedAt = new Date().toISOString();
   report.counts = {
     routeCases: report.cases.length,
