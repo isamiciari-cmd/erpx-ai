@@ -12,7 +12,6 @@ export interface InvoiceQuery {
 }
 export interface AIDatabase {
   from(table: 'invoices'): { select(columns: string, options: { count: 'exact' }): InvoiceQuery };
-  rpc(name: 'consume_integration_quota', values: { p_kind: 'ai' }): PromiseLike<{ error: unknown }>;
 }
 function dataError(): never { throw new AIError(503, 'data_unavailable', 'Invoice amounts could not be verified. No analysis was generated.'); }
 /** Decimal parsing avoids binary floating-point accumulation and unsafe totals. */

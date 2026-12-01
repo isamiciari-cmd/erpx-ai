@@ -66,6 +66,22 @@ export interface Invoice {
   updated_at: string;
 }
 
+export type DashboardInvoice = Pick<
+  Invoice,
+  | 'id'
+  | 'invoice_number'
+  | 'issue_date'
+  | 'due_date'
+  | 'currency_code'
+  | 'status'
+  | 'invoice_type_code'
+  | 'subtotal'
+  | 'vat_amount'
+  | 'total_amount'
+  | 'amount_paid'
+  | 'amount_due'
+>;
+
 export type CreateInvoiceInput = {
   company_id: string;
   branch_id?: string | null;
@@ -141,15 +157,37 @@ export async function listInvoices(
   companyId: string,
   status?: string,
 ): Promise<Invoice[]> {
+  return listInvoiceRows<Invoice>(companyId, '*, customer:customers(*)', status);
+}
+
+export function listDashboardInvoices(companyId: string): Promise<DashboardInvoice[]> {
+  return listInvoiceRows<DashboardInvoice>(
+    companyId,
+    'id,invoice_number,issue_date,due_date,currency_code,status,invoice_type_code,subtotal,vat_amount,total_amount,amount_paid,amount_due',
+    undefined,
+    true,
+  );
+}
+
+async function listInvoiceRows<T extends { id: string; issue_date: string }>(
+  companyId: string, select: string, status?: string, useCursor = false,
+): Promise<T[]> {
   if (isDemoMode) return [];
 
-  const invoices: Invoice[] = [];
+  const invoices: T[] = [];
   for (let offset = 0; ; offset += 500) {
-    let query = supabase.from('invoices').select('*, customer:customers(*)').eq('company_id', companyId).order('issue_date', { ascending: false }).order('id').range(offset, offset + 499);
+    let query = supabase.from('invoices').select(select).eq('company_id', companyId)
+      .order('issue_date', { ascending: false }).order('id');
+    const cursor = useCursor ? invoices.at(-1) : undefined;
+    if (cursor) {
+      query = query.lte('issue_date', cursor.issue_date)
+        .or(`issue_date.lt.${cursor.issue_date},id.gt.${cursor.id}`);
+    }
+    query = useCursor ? query.limit(500) : query.range(offset, offset + 499);
     if (status) query = query.eq('status', status);
-    const { data, error } = await query;
+    const { data, error } = await query.overrideTypes<T[], { merge: false }>();
     if (error) throw new Error(error.message);
-    const page = (data ?? []) as Invoice[];
+    const page = data ?? [];
     invoices.push(...page);
     if (page.length < 500) break;
   }

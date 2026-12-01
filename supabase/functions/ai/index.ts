@@ -1,4 +1,5 @@
 import { authenticate, HttpError } from '../_shared/auth.ts';
+import { consumeEdgeQuota } from '../_shared/quota.ts';
 import { createAIHandler } from './handler.ts';
 import type { AIDatabase } from './snapshot.ts';
 import type { ReadDatabase } from './tools.ts';
@@ -17,7 +18,9 @@ Deno.serve(createAIHandler({
       throw new HttpError(403, 'An active branch is required.');
     }
     return { db: context.db as unknown as AIDatabase, profile: { company_id },
+      consumeQuota: () => consumeEdgeQuota(context.user.id, 'ai'),
       context: { db: context.db as unknown as ReadDatabase, company: company_id, branch: branch_id, branchName, user: context.user.id, role: context.role } };
   },
   env: name => Deno.env.get(name),
+  diagnostic: (phase, reason) => console.warn(JSON.stringify({ event: 'ai_provider_failure', phase, reason })),
 }));

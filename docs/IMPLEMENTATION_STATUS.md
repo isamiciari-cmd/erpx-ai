@@ -2,6 +2,13 @@
 
 Updated 2026-11-23. This document supersedes historical claims that all modules or integrations are complete.
 
+## Hosted invoice Performance Advisor cleanup (2026-12-01)
+
+Local migration `20261130000600_resolve_invoice_advisor_warnings.sql` was
+applied to Supabase project `svxmlejmhlocsjjtftxd` and recorded as
+`20261201154505`. The six targeted invoice warnings disappeared from the
+hosted Performance Advisor. Invoice table grants and RLS were preserved.
+
 ## First customer acceptance — one branch (2026-11-23)
 
 The workspace was based on Git `485df4dcf` with local changes. The November
@@ -291,3 +298,12 @@ Local unit and PostgreSQL checks are necessary but are not cloud deployment or a
 - Deployment tooling checks: six mocked Edge deployment tests, nine mocked app-origin tests, Deno cached-only check for `manage-users`, ten metadata inspection checks and ten contract-checker checks passed.
 
 These results include an actual additive live database upgrade and read-only access verification. They do not establish provider activation, taxpayer certification, concurrent-client correctness or a complete cloud staging business acceptance run.
+
+## Hosted trigger search-path migration (2026-11-29)
+
+- The local migration `20261129000300_pin_trigger_search_paths.sql` was applied to Supabase project `svxmlejmhlocsjjtftxd` as recorded version `20261129180430`.
+- Hosted catalog verification confirmed all three search paths were pinned, the item-code generator referenced `public.product_item_code_seq`, and all 26 dependent triggers remained enabled. Security Advisor's mutable search-path findings fell from three to zero.
+- Item-code generation and timestamp updates were exercised with synthetic data in local PostgreSQL.
+- The local migration `20261130000100_add_internal_table_client_deny_policies.sql` was applied to Supabase project `svxmlejmhlocsjjtftxd` as recorded version `20261130123956`. All six internal tables retained their RLS settings and grants. Hosted Security Advisor showed 24 warnings before and after, while informational findings fell from six to zero.
+- The local migration `20261130000200_move_company_logo_helper_to_private_schema.sql` was applied to the same project as recorded version `20261130124636`. The hosted logo policy retained its dependency and the helper kept its owner and execution grants. Security Advisor warnings fell from 24 to 23 after the logo helper left the exposed schema.
+- The local migration `20261130000300_move_shift_role_helper_to_private_schema.sql` was applied to the same project as recorded version `20261130125340`. Both shift policies and the owner and developer wrappers retained their dependency on the role helper. Function identities, ownership and execution grants were preserved, and hosted Security Advisor warnings fell from 23 to 22.

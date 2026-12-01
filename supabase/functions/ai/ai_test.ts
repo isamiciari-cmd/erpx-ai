@@ -36,10 +36,13 @@ function database(rows: unknown[] = [invoice()], eligibleCount: number | null = 
     limit: async (count: number) => { calls.push(['limit', count]); return { data: rows, error: dataError, count: eligibleCount }; },
   };
   const db: AIDatabase = {
-    rpc: async (name, values) => { calls.push(['rpc', name, values]); return { error: quotaError }; },
     from: (table) => { calls.push(['from', table]); return { select: (columns, options) => { calls.push(['select', columns, options]); return query; } }; },
   };
-  return { db, calls, quotaFailure: () => { quotaError = { privateMessage: 'NEVER_EXPOSE_DATABASE_ERROR' }; }, dataFailure: () => { dataError = { privateMessage: 'NEVER_EXPOSE_DATABASE_ERROR' }; } };
+  const consumeQuota = async () => {
+    calls.push(['rpc']);
+    if (quotaError) throw new HttpError(429, 'Integration request limit reached. Retry later.');
+  };
+  return { db, calls, consumeQuota, quotaFailure: () => { quotaError = true; }, dataFailure: () => { dataError = { privateMessage: 'NEVER_EXPOSE_DATABASE_ERROR' }; } };
 }
 const request = (body: unknown) => new Request('https://edge.example.test/ai', { method: 'POST', headers: { Authorization: 'Bearer OFFLINE_SESSION', 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
@@ -47,11 +50,13 @@ const assistant = (message = 'تحليل يعتمد على الفواتير فق
 function fixture(options: { values?: Record<string, string>; rows?: unknown[]; fetch?: typeof fetch; denied?: number } = {}) {
   const store = database(options.rows);
   const calls: unknown[][] = [];
+  const diagnostics: unknown[][] = [];
   const handler = createAIHandler({
-    authenticate: async (_request, roles) => { calls.push(['authenticate', roles]); if (options.denied) throw new HttpError(options.denied, 'Sign in with an active company role.'); return { db: store.db, profile: { company_id: 'TRUSTED_COMPANY_ONLY' } }; },
+    authenticate: async (_request, roles) => { calls.push(['authenticate', roles]); if (options.denied) throw new HttpError(options.denied, 'Sign in with an active company role.'); return { db: store.db, profile: { company_id: 'TRUSTED_COMPANY_ONLY' }, consumeQuota: store.consumeQuota }; },
     env: env(options.values), fetch: options.fetch || (async () => response(assistant())), now: () => new Date('2026-10-28T12:00:00Z'),
+    diagnostic: (phase, reason) => diagnostics.push([phase, reason]),
   });
-  return { ...store, calls: store.calls, authCalls: calls, handler };
+  return { ...store, calls: store.calls, authCalls: calls, handler, diagnostics };
 }
 
 Deno.test('default provider is local Ollama and never implicit OpenAI', () => {
@@ -156,6 +161,32 @@ Deno.test('chat uses trusted tenant snapshot one quota and fixed gateway protoco
 Deno.test('quota denial blocks invoice reads and generation; database errors stay private', async () => {
   let network = 0; const test = fixture({ fetch: async () => { network++; throw new Error(); } }); test.quotaFailure();
   const result = await test.handler(request({ message: 'hello' })); equal(result.status, 429); equal((await result.json()).code, 'rate_limited'); equal(test.calls.length, 1); equal(network, 0);
+});
+Deno.test('diagnostics classify only the failure phase and reason without request or provider content', async () => {
+  const privateText = 'PRIVATE_CONTENT_AND_SECRET_SENTINEL';
+  const missing = fixture({ values: { OLLAMA_API_KEY: '' } });
+  equal((await missing.handler(request({ message: privateText }))).status, 503);
+  equal(missing.diagnostics, [['configuration', 'configuration_missing_or_invalid']]);
+  const cases: [() => Promise<Response>, number, string][] = [
+    [async () => { throw new DOMException(privateText, 'TimeoutError'); }, 504, 'timeout'],
+    [async () => { throw new TypeError(privateText); }, 502, 'transport'],
+    [async () => new Response(privateText, { status: 401 }), 502, 'provider_rejected'],
+    [async () => new Response(privateText, { status: 429 }), 429, 'provider_rate_limited'],
+    [async () => new Response(privateText, { status: 502 }), 502, 'provider_error'],
+    [async () => new Response(privateText), 502, 'invalid_response'],
+    [async () => response({ ...assistant(), model: privateText }), 502, 'model_mismatch'],
+  ];
+  for (const [fetch, status, reason] of cases) {
+    const test = fixture({ fetch });
+    equal((await test.handler(request({ message: privateText }))).status, status);
+    equal(test.diagnostics, [['inference', reason]]);
+  }
+  const health = fixture({ fetch: async () => response({ ok: true, ready: true, model: privateText }) });
+  equal((await (await health.handler(request({ action: 'status' }))).json()).available, false);
+  equal(health.diagnostics, [['health', 'model_mismatch']]);
+  const success = fixture();
+  equal((await success.handler(request({ message: privateText }))).status, 200);
+  equal(success.diagnostics, []);
 });
 Deno.test('invoice database failure never generates fabricated output', async () => {
   let network = 0; const test = fixture({ fetch: async () => { network++; throw new Error(); } }); test.dataFailure();

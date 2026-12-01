@@ -202,6 +202,43 @@ try {
     asRole('authenticated', ids.viewer, checkCashier));
   assert.ok(await one('SELECT role_id FROM public.user_roles WHERE user_id=$1 AND role_id=$2', [ids.viewer, foreignRole]));
   assert.equal(Number((await one('SELECT quantity_available FROM public.inventory WHERE product_id=$1', [product])).quantity_available), 0);
+  await test('permission lookup trusts assigned role IDs and never returns another user’s grants', async () => {
+    await db.exec(`
+      CREATE TABLE public.permissions(id uuid PRIMARY KEY, permission_key text NOT NULL);
+      CREATE TABLE public.role_permissions(role_id uuid NOT NULL, permission_id uuid NOT NULL);
+    `);
+    const upgrade = await readFile(new URL('../upgrades/20261026-existing-project/upgrade.sql', import.meta.url), 'utf8');
+    for (const name of ['get_user_permissions', 'has_role', 'has_permission']) {
+      const start = upgrade.indexOf('CREATE OR REPLACE FUNCTION public.' + name + '(');
+      await db.exec(upgrade.slice(start, upgrade.indexOf('$$;', start) + 3));
+    }
+    const otherUser = '80000000-0000-4000-8000-000000000051';
+    await db.query(`INSERT INTO auth.users(id,email) VALUES($1,'foreign-permissions@qa.test')`, [otherUser]);
+    const foreignCashier = (await one(`INSERT INTO public.roles(company_id,name,permissions)
+      VALUES($1,'cashier','{"qa.foreign":true}') RETURNING id`, [ids.otherCompany])).id;
+    await db.query(`INSERT INTO public.users(id,company_id,role_id,email)
+      VALUES ($1,$2,$3,'foreign-permissions@qa.test')`, [otherUser, ids.otherCompany, foreignCashier]);
+    const allowed = (uid, permission) => one('SELECT public.has_permission($1,$2) AS allowed', [uid, permission]);
+    await asRole('authenticated', ids.viewer, async () => {
+      assert.equal((await allowed(ids.viewer, 'qa.foreign')).allowed, true);
+      assert.equal((await allowed(otherUser, 'qa.foreign')).allowed, false);
+    });
+    const migration = await readFile(new URL('../../supabase/migrations/20261129000500_scope_permissions_and_company_settings.sql', import.meta.url), 'utf8');
+    await db.exec(migration);
+    await asRole('authenticated', ids.viewer, async () => {
+      assert.equal((await allowed(ids.viewer, 'qa.foreign')).allowed, false);
+      assert.equal((await allowed(ids.viewer, 'pos.view')).allowed, true);
+      assert.equal((await allowed(otherUser, 'qa.foreign')).allowed, false);
+      assert.equal((await one("SELECT public.has_role($1,'cashier') AS allowed", [ids.viewer])).allowed, true);
+      assert.equal((await one("SELECT public.has_role($1,'cashier') AS allowed", [otherUser])).allowed, false);
+      for (const name of ['get_user_roles', 'get_user_permissions']) {
+        assert.equal((await db.query('SELECT * FROM public.' + name + '($1)', [otherUser])).rows.length, 0);
+      }
+    });
+    await asRole('authenticated', otherUser, async () => {
+      assert.equal((await allowed(otherUser, 'qa.foreign')).allowed, true);
+    });
+  });
   console.log('\n' + count + ' role security PostgreSQL checks passed.');
 } catch (error) {
   console.error('FAIL ' + error.message + (error.where ? '\n' + error.where : ''));

@@ -18,7 +18,7 @@ import {
   Package,
 } from 'lucide-react';
 import { motion } from 'motion/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useOutletContext } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useRealtimeTable } from '../../../hooks/useRealtimeTable';
@@ -40,6 +40,13 @@ export default function CashierPOSPage() {
   const { i18n } = useTranslation();
   const arabic = (i18n.resolvedLanguage || i18n.language).startsWith('ar');
   const { user } = useAuth();
+  const cashierContext = useOutletContext<{ shiftId: string | null } | null>();
+  const [loadedShift, setLoadedShift] = useState<Awaited<ReturnType<typeof getCurrentShift>>>(null);
+  const usesCashierLayout = cashierContext != null;
+  const shiftId = usesCashierLayout ? cashierContext.shiftId :
+    loadedShift && loadedShift.company_id === user?.company_id &&
+      loadedShift.branch_id === user?.branch_id && loadedShift.cashier_id === user?.id
+      ? loadedShift.id : null;
   const [cart, setCart] = useState<CartItem[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [barcodeInput, setBarcodeInput] = useState('');
@@ -49,7 +56,7 @@ export default function CashierPOSPage() {
   const [lastReceipt,setLastReceipt] = useState<Receipt | null>(null);
   const preparedReceipts = useRef(new WeakMap<Receipt, Map<boolean, Promise<string>>>());
   const checkoutLock = useRef(false);
-  const requestRef = useRef<{ fingerprint: string; key: string; codes: ReadonlyMap<string, string> } | null>(null);
+  const requestRef = useRef<{ fingerprint: string; key: string; shiftId: string; codes: ReadonlyMap<string, string> } | null>(null);
   const receiptCompany = user?.company?.name || 'ERPX';
   const currency = user?.company?.currency || 'SAR';
 
@@ -58,7 +65,18 @@ export default function CashierPOSPage() {
     setCart([]); setHeldSales([]); setLastReceipt(null); requestRef.current = null;
     if (user?.company_id) getHeldSales(user.company_id).then(sales => { if (!disposed) setHeldSales(sales.filter(s => s.cashier_id === user.id)); }).catch(() => {});
     return () => { disposed = true; };
-  },[user?.company_id,user?.id]);
+  },[user?.company_id,user?.branch_id,user?.id]);
+
+  // The workspace POS route does not have the cashier layout's shift state.
+  useEffect(() => {
+    if (usesCashierLayout || !user?.company_id || !user.branch_id || !user.id) return;
+    let disposed = false;
+    setLoadedShift(null);
+    getCurrentShift(user.company_id, user.branch_id, user.id)
+      .then(shift => { if (!disposed) setLoadedShift(shift); })
+      .catch(error => { if (!disposed) console.error('[POS] Shift load failed:', error); });
+    return () => { disposed = true; };
+  }, [usesCashierLayout, user?.company_id, user?.branch_id, user?.id]);
 
   // Fetch products from Supabase with Realtime updates
   const { data: products, loading: productsLoading } = useRealtimeTable<Product>({
@@ -222,7 +240,7 @@ export default function CashierPOSPage() {
 
     return shift;
   };
-const handleCheckout = async () => {
+  const handleCheckout = async () => {
     if (checkoutLock.current) return;
     if (cart.length === 0) {
       alert('Cart is empty');
@@ -238,8 +256,6 @@ const handleCheckout = async () => {
     setIsProcessing(true);
 
     try {
-      const shift = await ensureCurrentShift();
-
       const saleItems: SaleItem[] = cart.map((item) => ({
         product_id: item.id,
         product_name: item.name,
@@ -252,12 +268,18 @@ const handleCheckout = async () => {
         vat_rate: item.vatRate,
       }));
 
-      const fingerprint = JSON.stringify({ items:saleItems,payment:selectedPayment,shift:shift.id });
+      const fingerprint = JSON.stringify({
+        company: user.company_id, branch: user.branch_id, cashier: user.id,
+        items: saleItems, payment: selectedPayment,
+      });
       if (requestRef.current?.fingerprint !== fingerprint) {
+        if (!shiftId) {
+          throw new Error(arabic ? 'افتح وردية قبل إتمام الدفع.' : 'Open a shift before completing payment.');
+        }
         // The checkout result records the item and amounts but omits its catalog code.
         // Keep the code with this attempt, including after a lost reply.
         const codes = new Map(products.map((product) => [product.id, product.barcode || product.sku]));
-        requestRef.current = { fingerprint, key: crypto.randomUUID(), codes };
+        requestRef.current = { fingerprint, key: crypto.randomUUID(), shiftId, codes };
       }
       const request = requestRef.current;
 
@@ -265,7 +287,7 @@ const handleCheckout = async () => {
         company_id: user.company_id,
         branch_id: user.branch_id,
         cashier_id: user.id,
-        shift_id: shift.id,
+        shift_id: request.shiftId,
         customer_id: null,
         payment_method: selectedPayment as
           | 'cash'
@@ -287,6 +309,10 @@ const handleCheckout = async () => {
       );
 
     } catch (error) {
+      if (error instanceof Error && error.message === 'An open shift for this cashier and branch is required') {
+        // The server checked for a committed replay before rejecting the shift.
+        requestRef.current = null;
+      }
       console.error('[POS] Checkout failed:', error);
       alert(
         error instanceof Error

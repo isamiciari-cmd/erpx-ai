@@ -28,7 +28,8 @@ try {
     GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated,anon,service_role;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO authenticated,anon,service_role;`);
   const migrations = new URL('../../supabase/migrations/', import.meta.url);
-  for (const file of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort())
+  const logoSchemaMigration = '20261130000200_move_company_logo_helper_to_private_schema.sql';
+  for (const file of (await readdir(migrations)).filter(name => name.endsWith('.sql') && name !== logoSchemaMigration).sort())
     await db.exec(await readFile(new URL(file, migrations), 'utf8'));
   await db.exec(`
     INSERT INTO public.companies(id,name) VALUES('${ids.company}','Company A'),('${ids.otherCompany}','Company B');
@@ -60,11 +61,124 @@ try {
     INSERT INTO public.audit_logs(company_id,user_id,action,entity_type) VALUES
       ('${ids.company}','${ids.admin}','original','users'),('${ids.otherCompany}','${ids.otherAdmin}','other','users'),(NULL,NULL,'global','system');
   `);
-  await test('company logos are readable within the company and editable only by its administrators', async () => {
+  await test('only trusted writers create notifications and recipients retain read and update access', async () => {
+    const insert = "INSERT INTO public.notifications(user_id,title) VALUES($1,'Synthetic notification')";
+    for (const actor of [null, ids.admin]) {
+      await user(actor, async () => {
+        await assert.rejects(db.query(insert, [ids.viewer]), { code: '42501' });
+      });
+    }
+    await user(null, () => db.query(insert, [ids.viewer]), 'service_role');
+    await user(ids.otherAdmin, async () => {
+      assert.equal((await db.query('SELECT id FROM public.notifications')).rows.length, 0);
+    });
+    await user(ids.viewer, async () => {
+      assert.equal((await one('UPDATE public.notifications SET is_read=true RETURNING is_read')).is_read, true);
+    });
+  });
+  await test('advisor hardening preserves business checks and removes client execution grants on trigger functions', async () => {
+    const triggers = ['erpx_guard_user_security_fields()', 'trg_payment_recalculate_invoice()'];
+    const signatures = ['business_can_access(uuid,text,boolean)', ...triggers].map(name => 'public.' + name);
+    for (const [index, signature] of signatures.entries()) {
+      const acl = await one(`SELECT
+        has_function_privilege('anon',p.oid,'EXECUTE') AS anon,
+        has_function_privilege('authenticated',p.oid,'EXECUTE') AS authenticated,
+        EXISTS(SELECT 1 FROM aclexplode(p.proacl) a WHERE a.grantee=0 AND a.privilege_type='EXECUTE') AS public
+        FROM pg_proc p WHERE p.oid=$1::regprocedure`, [signature]);
+      assert.deepEqual(acl, { anon: false, authenticated: index === 0, public: false });
+    }
+    await admin(async () => {
+      assert.equal((await one("SELECT public.business_can_access($1,'finance_invoices',true) AS allowed", [ids.company])).allowed, true);
+      assert.equal((await one("SELECT public.business_can_access($1,'finance_invoices',true) AS allowed", [ids.otherCompany])).allowed, false);
+    });
+  });
+  await test('revoking client execution preserves an already-installed DDL event trigger', async () => {
+    await db.exec(`
+      CREATE FUNCTION public.rls_auto_enable() RETURNS event_trigger
+      LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+      BEGIN
+        ALTER TABLE public.advisor_event_fixture ENABLE ROW LEVEL SECURITY;
+      END $$;
+      GRANT EXECUTE ON FUNCTION public.rls_auto_enable() TO anon, authenticated;
+      CREATE EVENT TRIGGER advisor_fixture ON ddl_command_end
+        WHEN TAG IN ('CREATE TABLE') EXECUTE FUNCTION public.rls_auto_enable();
+    `);
+    await db.exec(await readFile(new URL('20261129000200_restrict_advisor_confirmed_grants.sql', migrations), 'utf8'));
+    assert.deepEqual(await one(`SELECT
+      has_function_privilege('anon','public.rls_auto_enable()','EXECUTE') AS anon,
+      has_function_privilege('authenticated','public.rls_auto_enable()','EXECUTE') AS authenticated`),
+    { anon: false, authenticated: false });
+    await db.exec('CREATE TABLE public.advisor_event_fixture(id integer)');
+    assert.equal((await one("SELECT relrowsecurity FROM pg_class WHERE oid='public.advisor_event_fixture'::regclass")).relrowsecurity, true);
+    await db.exec('DROP EVENT TRIGGER advisor_fixture; DROP FUNCTION public.rls_auto_enable(); DROP TABLE public.advisor_event_fixture');
+  });
+  await test('pinned trigger search paths preserve timestamps and use the public item-code sequence', async () => {
+    await db.exec(`
+      CREATE SEQUENCE public.product_item_code_seq START 42;
+      CREATE SCHEMA advisor_shadow;
+      CREATE SEQUENCE advisor_shadow.product_item_code_seq START 900;
+      CREATE FUNCTION public.generate_product_item_code() RETURNS trigger LANGUAGE plpgsql AS $$
+      BEGIN
+        IF NEW.item_code IS NULL OR btrim(NEW.item_code) = '' THEN
+          NEW.item_code := 'ITM-' || extract(year from current_date)::integer::text
+            || '-' || lpad(nextval('product_item_code_seq')::text, 6, '0');
+        END IF;
+        RETURN NEW;
+      END $$;
+      CREATE TRIGGER trg_products_item_code BEFORE INSERT ON public.products
+        FOR EACH ROW EXECUTE FUNCTION public.generate_product_item_code();
+      CREATE TRIGGER trg_products_updated_at BEFORE UPDATE ON public.products
+        FOR EACH ROW EXECUTE FUNCTION public.set_updated_at();
+    `);
+    const migration = await readFile(new URL('20261129000300_pin_trigger_search_paths.sql', migrations), 'utf8');
+    await db.exec(migration);
+    await db.exec(migration);
+    await db.exec('SET search_path = advisor_shadow, public');
+    try {
+      const result = await db.query(`
+        INSERT INTO public.products(company_id,sku,product_name,unit_price,item_code)
+        VALUES ($1,'PATH-A','Synthetic',1,NULL),($1,'PATH-B','Synthetic',1,'   '),($1,'PATH-C','Synthetic',1,'MANUAL')
+        RETURNING item_code, extract(year from current_date)::integer AS year`, [ids.company]);
+      const year = result.rows[0].year;
+      assert.deepEqual(result.rows.map(row => row.item_code), [`ITM-${year}-000042`, `ITM-${year}-000043`, 'MANUAL']);
+      assert.equal((await one('SELECT NOT is_called AS untouched FROM advisor_shadow.product_item_code_seq')).untouched, true);
+      assert.equal((await one("UPDATE public.products SET updated_at='2000-01-01' WHERE sku='PATH-A' RETURNING updated_at=now() AS updated")).updated, true);
+      assert.equal((await one("UPDATE public.companies SET updated_at='2000-01-01' WHERE id=$1 RETURNING updated_at=now() AS updated", [ids.company])).updated, true);
+      assert.equal((await one(`SELECT count(*)::int AS total FROM pg_proc WHERE oid IN (
+        'public.update_updated_at_column()'::regprocedure, 'public.set_updated_at()'::regprocedure,
+        'public.generate_product_item_code()'::regprocedure) AND 'search_path=""'=ANY(proconfig)`)).total, 3);
+    } finally {
+      await db.exec('RESET search_path');
+    }
+  });
+  await test('an administrator of a suspended company cannot update its settings', async () => {
+    await db.query("UPDATE public.companies SET status='suspended' WHERE id=$1", [ids.company]);
+    try {
+      await admin(() => assert.rejects(db.query(
+        "SELECT public.update_company_settings($1,'Synthetic update',NULL,NULL,'SAR','Asia/Riyadh')", [ids.company]),
+      /Company administrator required/));
+      assert.equal((await one('SELECT name FROM public.companies WHERE id=$1', [ids.company])).name, 'Company A');
+    } finally {
+      await db.query("UPDATE public.companies SET status='active' WHERE id=$1", [ids.company]);
+    }
+  });
+  await test('moving the logo helper out of the API schema preserves its policy dependency', async () => {
+    const previous = await one("SELECT oid, proacl::text AS acl FROM pg_proc WHERE oid='public.can_edit_company_logo(uuid)'::regprocedure");
+    await db.exec(await readFile(new URL(logoSchemaMigration, migrations), 'utf8'));
+    assert.deepEqual(await one(`SELECT
+      to_regprocedure('public.can_edit_company_logo(uuid)') IS NULL AS absent_from_public,
+      'erpx_private.can_edit_company_logo(uuid)'::regprocedure::oid AS oid,
+      (SELECT proacl::text FROM pg_proc WHERE oid='erpx_private.can_edit_company_logo(uuid)'::regprocedure) AS acl,
+      has_schema_privilege('authenticated','erpx_private','USAGE') AS client_schema_usage,
+      has_function_privilege('authenticated','erpx_private.can_edit_company_logo(uuid)','EXECUTE') AS policy_execution`),
+    { absent_from_public: true, ...previous, client_schema_usage: false, policy_execution: true });
+  });
+  await test('company logos are readable within the company and editable only by its administrators after the helper moves', async () => {
     const image = 'data:image/png;base64,iVBORw0KGgo=';
     await admin(() => db.query('INSERT INTO public.company_logos VALUES ($1,$2)', [ids.company, image]));
     await user(ids.viewer, async () => {
       assert.equal((await one('SELECT image_data FROM public.company_logos')).image_data, image);
+      await assert.rejects(db.query('SELECT erpx_private.can_edit_company_logo($1)', [ids.company]), { code: '42501' });
       const update = await db.query("DELETE FROM public.company_logos RETURNING company_id");
       assert.equal(update.rows.length, 0);
     });

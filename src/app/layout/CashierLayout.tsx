@@ -172,7 +172,10 @@ export default function CashierLayout() {
 
       {/* POS Content */}
       <div className="erpx-cashier-content">
-        <Outlet />
+        <Outlet context={{
+          shiftId: shiftActive && shift.company_id === user?.company_id &&
+            shift.branch_id === user?.branch_id && shift.cashier_id === user?.id ? shift.id : null,
+        }} />
       </div>
       <AIAssistant />
     </div>

@@ -1,0 +1,715 @@
+{
+  "policies": [
+    {
+      "tablename": "attendance",
+      "policyname": "HR users can manage attendance",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('hr'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "attendance",
+      "policyname": "Users can view attendance",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "branches",
+      "policyname": "Admins can manage branches",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('admin'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "branches",
+      "policyname": "Users can view branches",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "customers",
+      "policyname": "Sales users can manage customers",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('sales'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "customers",
+      "policyname": "Users can view customers",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "customers",
+      "policyname": "erpx_active_company_fence",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": "(company_id = get_user_company_id())"
+    },
+    {
+      "tablename": "departments",
+      "policyname": "HR can manage departments",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('hr'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "departments",
+      "policyname": "Users can view departments",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "employees",
+      "policyname": "HR users can manage employees",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('hr'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "employees",
+      "policyname": "Users can view employees",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "inventory",
+      "policyname": "Inventory managers can manage inventory",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((product_id IN ( SELECT products.id\n   FROM products\n  WHERE (products.company_id = get_user_company_id()))) AND user_has_permission('inventory'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "inventory",
+      "policyname": "Users can view inventory",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(product_id IN ( SELECT products.id\n   FROM products\n  WHERE (products.company_id = get_user_company_id())))",
+      "with_check": null
+    },
+    {
+      "tablename": "inventory",
+      "policyname": "erpx_inventory_tenant_fence",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(EXISTS ( SELECT\n   FROM (products p\n     JOIN warehouses w ON ((w.id = inventory.warehouse_id)))\n  WHERE ((p.id = inventory.product_id) AND (p.company_id = get_user_company_id()) AND (w.company_id = p.company_id))))",
+      "with_check": "(EXISTS ( SELECT\n   FROM (products p\n     JOIN warehouses w ON ((w.id = inventory.warehouse_id)))\n  WHERE ((p.id = inventory.product_id) AND (p.company_id = get_user_company_id()) AND (w.company_id = p.company_id))))"
+    },
+    {
+      "tablename": "product_categories",
+      "policyname": "Inventory managers can manage categories",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('inventory'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "product_categories",
+      "policyname": "Users can view categories",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "purchase_orders",
+      "policyname": "Purchase users can manage POs",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('purchases'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "purchase_orders",
+      "policyname": "Users can view purchase orders",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "sales_orders",
+      "policyname": "Sales users can manage sales orders",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('sales'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "sales_orders",
+      "policyname": "Users can view sales orders",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "suppliers",
+      "policyname": "Purchase users can manage suppliers",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('purchases'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "suppliers",
+      "policyname": "Users can view suppliers",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "warehouses",
+      "policyname": "Inventory managers can manage warehouses",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "ALL",
+      "qual": "((company_id = get_user_company_id()) AND user_has_permission('inventory'::text))",
+      "with_check": null
+    },
+    {
+      "tablename": "warehouses",
+      "policyname": "Users can view warehouses",
+      "permissive": "PERMISSIVE",
+      "roles": "{public}",
+      "cmd": "SELECT",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": null
+    },
+    {
+      "tablename": "warehouses",
+      "policyname": "erpx_active_company_fence",
+      "permissive": "RESTRICTIVE",
+      "roles": "{authenticated}",
+      "cmd": "ALL",
+      "qual": "(company_id = get_user_company_id())",
+      "with_check": "(company_id = get_user_company_id())"
+    }
+  ],
+  "grants": {
+    "attendance": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "branches": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "customers": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "departments": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "employees": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "inventory": {
+      "anon": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": true,
+        "update": false
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": true,
+        "update": false
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "product_categories": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "purchase_orders": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "sales_orders": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "suppliers": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    },
+    "warehouses": {
+      "anon": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "service_role": {
+        "bypass": true,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticated": {
+        "bypass": false,
+        "delete": true,
+        "insert": true,
+        "select": true,
+        "update": true
+      },
+      "authenticator": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "dashboard_user": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      },
+      "supabase_privileged_role": {
+        "bypass": false,
+        "delete": false,
+        "insert": false,
+        "select": false,
+        "update": false
+      }
+    }
+  }
+}

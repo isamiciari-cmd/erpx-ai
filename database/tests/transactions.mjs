@@ -44,6 +44,26 @@ try {
   await db.exec(await readFile(new URL('../007_schema_compatibility.sql',import.meta.url),'utf8'));
   await db.exec(await readFile(new URL('../008_transactional_sales.sql',import.meta.url),'utf8'));
   await test('additive upgrades are safe to reapply', async () => assert.ok(await one('SELECT 1 AS ok')));
+  await test('legacy checkout revocation preserves execution of the current signature', async () => {
+    await db.exec(`
+      CREATE FUNCTION public.complete_pos_sale(uuid,uuid,uuid,uuid,text,jsonb,uuid,numeric,text)
+      RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+      BEGIN RAISE EXCEPTION 'Use checkout with a stable idempotency key; update the application before completing a sale' USING ERRCODE='22023'; END $$;
+      REVOKE EXECUTE ON FUNCTION public.complete_pos_sale(uuid,uuid,uuid,uuid,text,jsonb,uuid,numeric,text) FROM PUBLIC;
+      GRANT EXECUTE ON FUNCTION public.complete_pos_sale(uuid,uuid,uuid,uuid,text,jsonb,uuid,numeric,text) TO authenticated,service_role;
+    `);
+    const legacyCall = () => one(`SELECT public.complete_pos_sale(
+      NULL::uuid,NULL::uuid,NULL::uuid,NULL::uuid,NULL::text,NULL::jsonb,NULL::uuid,NULL::numeric,NULL::text)`);
+    await user(ids.cashier, () => assert.rejects(legacyCall(), { code: '22023' }));
+    const migration = await readFile(new URL('20261129000400_revoke_legacy_checkout_execute.sql',directory),'utf8');
+    await db.exec(migration);
+    await db.exec(migration);
+    await user(ids.cashier, () => assert.rejects(legacyCall(), { code: '42501' }));
+    assert.deepEqual(await one(`SELECT
+      has_function_privilege('authenticated','public.complete_pos_sale(uuid,uuid,uuid,uuid,text,uuid,jsonb,numeric,text,uuid,uuid)','EXECUTE') AS current_checkout,
+      has_function_privilege('service_role','public.complete_pos_sale(uuid,uuid,uuid,uuid,text,jsonb,uuid,numeric,text)','EXECUTE') AS legacy_server`),
+    { current_checkout: true, legacy_server: true });
+  });
   await db.exec(`INSERT INTO public.companies(id,name) VALUES('${ids.company}','Company A'),('${ids.otherCompany}','Company B');
     INSERT INTO public.branches(id,company_id,name,code) VALUES('${ids.branch}','${ids.company}','A','A'),('${ids.otherBranch}','${ids.otherCompany}','B','B');
     INSERT INTO auth.users VALUES('${ids.admin}'),('${ids.cashier}'),('${ids.otherUser}');
@@ -110,10 +130,17 @@ try {
     assert.equal(lines[0].description,'Taxed product'); assert.equal(Number(lines[0].unit_price),100);
   });
   await test('a retry returns the same sale even after its shift is closed and changed payload is rejected', async () => {
+    const totals = () => one(`SELECT (SELECT count(*) FROM public.payments) AS payments,
+      (SELECT count(*) FROM public.inventory_movements) AS movements,
+      (SELECT count(*) FROM public.journal_entries) AS journals`);
+    const before = await totals();
     const replay = await user(ids.cashier, () => checkout({ key: requestKey,items: crafted }));
-    assert.equal(replay.sale_id,sale.sale_id);
+    for (const field of ['sale_id','invoice_id','payment_id','journal_entry_id']) {
+      assert.equal(replay[field],sale[field]);
+    }
     await user(ids.cashier, () => assert.rejects(checkout({ key: requestKey,items: [item()] }), /Idempotency key reused/));
     assert.equal(Number((await one('SELECT count(*) FROM public.sales')).count),1);
+    assert.deepEqual(await totals(),before);
   });
   await test('reserved stock cannot be sold and failure rolls back every document', async () => {
     await user(ids.cashier, () => assert.rejects(checkout({ items: [item(ids.product,17)] }), /Insufficient available stock/));
@@ -202,6 +229,7 @@ try {
   await test('company settings require a company administrator and audit the update',async () => {
     const update=(company=ids.company,currency='SAR') => one("SELECT public.update_company_settings($1,'Updated company',NULL,NULL,$2,'Asia/Riyadh') AS result",[company,currency]);
     await user(ids.otherUser,() => assert.rejects(update(),/administrator required/));
+    await user(ids.cashier,() => assert.rejects(update(),/administrator required/));
     await user(ids.admin,() => assert.rejects(update(ids.company,'USD'),/Cannot change the base currency/));
     const updated=await user(ids.admin,() => update()); assert.equal(updated.result.name,'Updated company');
     assert.equal(Number((await one('SELECT count(*) FROM public.company_setting_events WHERE company_id=$1',[ids.company])).count),1);

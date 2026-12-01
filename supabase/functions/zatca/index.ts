@@ -2,12 +2,13 @@ import { createClient } from 'npm:@supabase/supabase-js@2.106.1';
 import { authenticate, corsHeaders, HttpError, integrationError, json, readBody } from '../_shared/auth.ts';
 import { clearedInvoiceContent, preparedPayload, standardClearancePayload, submissionOutcome } from '../_shared/zatcaPayload.ts';
 import { clearStandardSimulation } from '../_shared/zatcaSimulation.ts';
+import { consumeEdgeQuota } from '../_shared/quota.ts';
 
 Deno.serve(async (request: Request) => {
   if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
   if (request.method !== 'POST') return json({ ok: false, error: 'POST required' }, 405);
   try {
-    const { db, profile } = await authenticate(request, ['owner', 'super_admin', 'admin', 'accountant', 'manager']);
+    const { db, profile, user } = await authenticate(request, ['owner', 'super_admin', 'admin', 'accountant', 'manager']);
     const body = await readBody(request);
     if (typeof body.invoiceId !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(body.invoiceId)) throw new HttpError(400, 'A valid invoice ID is required.');
     const { data: invoice, error } = await db.from('invoices').select('*').eq('id', body.invoiceId).eq('company_id', profile.company_id).single();
@@ -48,8 +49,7 @@ Deno.serve(async (request: Request) => {
           const previous = await previousQuery();
           if (previous.error) throw new HttpError(503, 'Could not read the clearance claim.');
           if (previous.data) return { created:false, status:previous.data.status };
-          const { error: quotaError } = await db.rpc('consume_integration_quota', { p_kind: 'zatca' });
-          if (quotaError) throw new HttpError(429, 'Submission limit reached or integration access is unavailable.');
+          await consumeEdgeQuota(user.id, 'zatca', admin);
           const { data, error } = await admin.from('zatca_submissions').insert({
             company_id:profile.company_id, invoice_id:invoice.id, environment:'simulation', status:'sending',
           }).select('id').single();
@@ -78,8 +78,7 @@ Deno.serve(async (request: Request) => {
     }
     let payload;
     try { payload = preparedPayload(invoice); } catch (error) { throw new HttpError(422, (error as Error).message); }
-    const { error: quotaError } = await db.rpc('consume_integration_quota', { p_kind: 'zatca' });
-    if (quotaError) throw new HttpError(429, 'Submission limit reached or integration access is unavailable.');
+    await consumeEdgeQuota(user.id, 'zatca', admin);
     const claim = { company_id: profile.company_id, invoice_id: invoice.id, environment: config.environment, status: 'sending' };
     let { data: submission, error: insertError } = await admin.from('zatca_submissions').insert(claim).select('id').single();
     if (insertError?.code === '23505') {

@@ -11,6 +11,7 @@ BEGIN
   JOIN public.roles r ON r.id=u.role_id AND (r.company_id IS NULL OR r.company_id=u.company_id)
   JOIN public.companies c ON c.id=u.company_id AND c.status='active'
   WHERE u.id=auth.uid() AND u.status='active'
+    AND coalesce(to_jsonb(r)->>'status', 'active') = 'active'
     AND (r.name IN ('owner','super_admin','admin','manager','accountant','developer')
       OR (p_kind='ai' AND r.name='cashier' AND EXISTS (
         SELECT 1 FROM public.branches b WHERE b.id=u.branch_id AND b.company_id=u.company_id AND b.status='active'

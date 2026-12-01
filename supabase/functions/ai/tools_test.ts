@@ -1,7 +1,6 @@
 import { createAIHandler } from './handler.ts';
 import { selectReadTool } from './provider.ts';
 import { createPreviewFetch } from '../../../scripts/ai/preview-provider.ts';
-import type { AIDatabase } from './snapshot.ts';
 import { definitions, runTool, type ReadDatabase, type ReadQuery } from './tools.ts';
 
 const now = new Date('2026-11-24T12:00:00Z');
@@ -27,7 +26,7 @@ function data() {
   };
   const reads: string[] = [];
   let quota = 0;
-  const db: ReadDatabase & Pick<AIDatabase, 'rpc'> = {
+  const db: ReadDatabase = {
     from(table) { return { select() {
       reads.push(table);
       let result = records[table];
@@ -42,9 +41,8 @@ function data() {
       };
       return query;
     } }; },
-    rpc: async () => { quota++; return { error: null }; },
   };
-  return { db, reads, quota: () => quota };
+  return { db, reads, quota: () => quota, consumeQuota: async () => { quota++; } };
 }
 
 Deno.test('admin and accountant read the assigned branch and separate the two companies', async () => {
@@ -73,10 +71,10 @@ Deno.test('cashier reads own shift and only follows an allow-listed link', async
 });
 
 Deno.test('Responses classifies before any customer read and never receives database results', async () => {
-  const { db, reads, quota } = data();
+  const { db, reads, quota, consumeQuota } = data();
   let calls = 0;
   const handler = createAIHandler({
-    authenticate: async () => ({ db: { rpc: db.rpc, from: () => { throw new Error('Legacy invoice snapshot must not run'); } },
+    authenticate: async () => ({ db: { from: () => { throw new Error('Legacy invoice snapshot must not run'); } }, consumeQuota,
       profile: { company_id: 'a' }, context: { db, company: 'a', branch: 'a1', user: 'a-admin', role: 'admin' } }),
     env: name => ({ AI_PROVIDER: 'openai', AI_ALLOW_PAID_PROVIDER: 'true', OPENAI_API_KEY: 'OFFLINE_TEST_PLACEHOLDER_ONLY', OPENAI_MODEL: 'model-fixture' })[name],
     now: () => now,
@@ -112,9 +110,9 @@ Deno.test('OpenAI errors are bounded and provider response text is never reflect
 });
 
 Deno.test('explicit preview uses the mock transport, keeps database figures and performs no quota write', async () => {
-  const { db, quota } = data();
+  const { db, quota, consumeQuota } = data();
   const handler = createAIHandler({
-    authenticate: async () => ({ db: { rpc: db.rpc, from: () => { throw new Error('Not a legacy request'); } },
+    authenticate: async () => ({ db: { from: () => { throw new Error('Not a legacy request'); } }, consumeQuota,
       profile: { company_id: 'a' }, context: { db, company: 'a', branch: 'a1', user: 'test', role: 'accountant' } }),
     env: () => undefined, now: () => now, preview: { fetch: createPreviewFetch(), timeoutMs: 15 },
   });
