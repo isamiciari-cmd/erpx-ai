@@ -52,8 +52,12 @@ listing 502 customers in the company, and 0.239 to 0.200 ms for warehouse
 inventory lookup. These measure SQL only and do not establish an end-to-end
 speedup. Separate local role-security, transaction and security-parity suites
 passed 16, 25 and 23 checks respectively, covering authorization, checkout,
-invoice and receipt workflows. The browser login journey was not rerun for
-this batch.
+invoice and receipt workflows. A local Chromium login-to-dashboard journey
+also passed against synthetic HTTP responses. It measured 86 ms for auth,
+200 ms for access loading, and 868 ms from navigation to the dashboard
+indicator. This browser check did not exercise PostgreSQL policies. The
+regular browser security suite passed its production fail-closed check but
+timed out when opening the development page in Vite on Windows.
 
 The remaining overlaps involve legacy expenses/payroll, users, the private
 logo helper, parent/child policy pairs, shifts, or held sales. These need a
