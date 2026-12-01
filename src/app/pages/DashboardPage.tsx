@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { isDemoMode } from '../../lib/supabase';
-import { listInvoices, type Invoice } from '../../services/invoicesService';
+import { listDashboardInvoices, type DashboardInvoice } from '../../services/invoicesService';
 import { invoiceMetrics } from '../../domain/dashboard/invoiceMetrics';
 import { downloadCsv, printReport } from '../utils/reporting';
 import {
@@ -41,7 +41,7 @@ export default function DashboardPage() {
   const { user, roles, permissions } = useAuth();
   const companyId = user?.company_id;
   const format = useWorkspaceFormat();
-  const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [invoices, setInvoices] = useState<DashboardInvoice[]>([]);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [updated, setUpdated] = useState<Date>();
@@ -63,7 +63,7 @@ export default function DashboardPage() {
         setError('errors.demo');
         return;
       }
-      const data = await listInvoices(companyId);
+      const data = await listDashboardInvoices(companyId);
       if (request === generation.current) {
         setInvoices(data);
         setUpdated(new Date());
