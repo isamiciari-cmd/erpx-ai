@@ -21,6 +21,11 @@ zero after on these tables, with the same 55 keys restored after rollback.
 The 43 open WARN count is the difference against the hosted baseline.
 It is not a hosted post-deployment Advisor result.
 
+Across the public relations in the local schema, the two Splinter rules
+reported 113 to 58 overlaps and 15 to 15 auth InitPlan warnings. That
+schema replays hosted policies for the eleven target tables and has
+canonical definitions elsewhere, so its absolute counts differ from hosted.
+
 ## Scope and evidence
 
 On these tables the published write policy was an ALL policy whose SELECT
@@ -42,8 +47,8 @@ inheritance itself. It replays resulting effective grants and compares the
 local ACL and RLS state before and after.
 
 Seven warmed SQL executions per case on the same fixture produced median
-execution times of 0.080 to 0.056 ms for branch lookup, 1.826 to 1.266 ms for
-listing 502 customers in the company, and 0.187 to 0.177 ms for warehouse
+execution times of 0.082 to 0.072 ms for branch lookup, 1.702 to 1.448 ms for
+listing 502 customers in the company, and 0.239 to 0.200 ms for warehouse
 inventory lookup. These measure SQL only and do not establish an end-to-end
 speedup. Separate local role-security, transaction and security-parity suites
 passed 16, 25 and 23 checks respectively, covering authorization, checkout,

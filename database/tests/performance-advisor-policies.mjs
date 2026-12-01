@@ -15,8 +15,9 @@ const migrations = new URL('../../supabase/migrations/', import.meta.url);
 const filename = '20261201000300_split_company_write_policies.sql';
 const proposal = await readFile(new URL(filename, migrations), 'utf8');
 const lintSource = process.argv[2];
-const lint = lintSource && (await readFile(lintSource, 'utf8')).split(/\r?\nunion all\r?\n/).find(part => part.includes("'multiple_permissive_policies' as name"));
-if (lintSource) assert.ok(lint);
+const rules = lintSource && (await readFile(lintSource, 'utf8')).split(/\r?\nunion all\r?\n/);
+const lint = rules && ['multiple_permissive_policies','auth_rls_initplan'].map(name => rules.find(part => part.includes("'" + name + "' as name")));
+if (lintSource) assert.ok(lint.every(Boolean));
 const quote = name => '"' + name.replaceAll('"', '""') + '"';
 const table = name => 'public.' + quote(name);
 const one = async (sql, params = []) => (await db.query(sql, params)).rows[0];
@@ -137,6 +138,11 @@ try {
           const expected=[allowed?1:'denied','denied',allowed?1:0,0,allowed?1:0,0]
             .map((value,i)=>grants[name].authenticated[['insert','update','delete'][Math.floor(i/2)]]?value:'denied');
           assert.deepEqual(outcomes,expected,name+' '+actor.role);
+          if (name !== 'inventory') {
+            const move=await asRole(actor,`UPDATE ${tbl} SET company_id=$2 WHERE id=$1`,[f.rows[name],other.id]);
+            assert.equal(move,allowed?'denied':0,name+' / '+actor.role+' / foreign WITH CHECK');
+            outcomes.push(move);
+          }
           result[name][f.name+'-'+actor.role]={ids,outcomes};
         }
       }
@@ -148,7 +154,9 @@ try {
     }
     return result;
   }
-  const warnings=async()=> lint && (await db.query(`SELECT cache_key FROM (${lint}) lint WHERE metadata->>'schema'='public' AND metadata->>'name'=ANY($1::text[]) ORDER BY cache_key`,[tables])).rows.map(r=>r.cache_key);
+  const warnings=async()=> lint && (await db.query(`SELECT name,cache_key,metadata->>'name' AS table_name FROM (${lint.join(' UNION ALL ')}) lint WHERE metadata->>'schema'='public' ORDER BY cache_key`)).rows;
+  const targets=rows=>rows.filter(row=>row.name==='multiple_permissive_policies'&&tables.includes(row.table_name));
+  const counts=rows=>Object.fromEntries(['multiple_permissive_policies','auth_rls_initplan'].map(rule=>[rule,rows.filter(row=>row.name===rule).length]));
   const metadata=async()=> (await db.query(`SELECT relname,relacl,relrowsecurity,relforcerowsecurity FROM pg_class WHERE relnamespace='public'::regnamespace AND relname=ANY($1::text[]) ORDER BY relname`,[tables])).rows;
   async function plans() {
     const f = firms[0];
@@ -188,9 +196,10 @@ try {
   assert.deepEqual(await warnings(),beforeWarnings);
   console.log('PASS: rollback restored the access matrix and warning baseline');
   if(lint) {
-    assert.equal(beforeWarnings.length,55);
-    assert.deepEqual(afterWarnings,[]);
-    console.log(JSON.stringify({ beforeWarnings, afterWarnings }));
+    assert.equal(targets(beforeWarnings).length,55);
+    assert.deepEqual(targets(afterWarnings),[]);
+    assert.deepEqual(afterWarnings,beforeWarnings.filter(row=>!targets(beforeWarnings).includes(row)));
+    console.log(JSON.stringify({before:counts(beforeWarnings),after:counts(afterWarnings),removed:targets(beforeWarnings).map(row=>row.cache_key)}));
   }
   console.log('PASS: 11 tables, 16 user sessions and anonymous access, matching rows and CRUD');
 } finally {
