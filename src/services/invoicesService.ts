@@ -66,6 +66,22 @@ export interface Invoice {
   updated_at: string;
 }
 
+export type DashboardInvoice = Pick<
+  Invoice,
+  | 'id'
+  | 'invoice_number'
+  | 'issue_date'
+  | 'due_date'
+  | 'currency_code'
+  | 'status'
+  | 'invoice_type_code'
+  | 'subtotal'
+  | 'vat_amount'
+  | 'total_amount'
+  | 'amount_paid'
+  | 'amount_due'
+>;
+
 export type CreateInvoiceInput = {
   company_id: string;
   branch_id?: string | null;
@@ -141,15 +157,26 @@ export async function listInvoices(
   companyId: string,
   status?: string,
 ): Promise<Invoice[]> {
+  return listInvoiceRows<Invoice>(companyId, '*, customer:customers(*)', status);
+}
+
+export function listDashboardInvoices(companyId: string): Promise<DashboardInvoice[]> {
+  return listInvoiceRows<DashboardInvoice>(
+    companyId,
+    'id,invoice_number,issue_date,due_date,currency_code,status,invoice_type_code,subtotal,vat_amount,total_amount,amount_paid,amount_due',
+  );
+}
+
+async function listInvoiceRows<T>(companyId: string, select: string, status?: string): Promise<T[]> {
   if (isDemoMode) return [];
 
-  const invoices: Invoice[] = [];
+  const invoices: T[] = [];
   for (let offset = 0; ; offset += 500) {
-    let query = supabase.from('invoices').select('*, customer:customers(*)').eq('company_id', companyId).order('issue_date', { ascending: false }).order('id').range(offset, offset + 499);
+    let query = supabase.from('invoices').select(select).eq('company_id', companyId).order('issue_date', { ascending: false }).order('id').range(offset, offset + 499);
     if (status) query = query.eq('status', status);
     const { data, error } = await query;
     if (error) throw new Error(error.message);
-    const page = (data ?? []) as Invoice[];
+    const page = (data ?? []) as T[];
     invoices.push(...page);
     if (page.length < 500) break;
   }

@@ -35,60 +35,15 @@ export async function readAccessSnapshot(
     );
   }
 
-  const [roleResult, rolesResult, permissionsResult] = await Promise.all([
+  const authorization = Promise.all([
     client.from('roles').select('*').eq('id', profile.role_id).maybeSingle(),
     client.rpc('get_user_roles', { p_user_id: authUserId }),
     client.rpc('get_user_permissions', { p_user_id: authUserId }),
   ]);
-  if (roleResult.error) throw new Error(roleResult.error.message);
-  const role = roleResult.data;
-  if (
-    !role ||
-    !role.name ||
-    (role.company_id != null && role.company_id !== profile.company_id) ||
-    (role.status != null && role.status !== 'active')
-  ) {
-    throw new Error('Your assigned role is unavailable or belongs to another company.');
-  }
-
-  // The canonical legacy schema has role JSON grants; enterprise RBAC has RPCs.
-  // Only an explicitly missing RPC permits legacy resolution. Network/denial errors fail closed.
-  const legacyRoles = isMissingRpc(rolesResult.error);
-  const legacyGrants = isMissingRpc(permissionsResult.error);
-  if (rolesResult.error && !legacyRoles) throw new Error(rolesResult.error.message);
-  if (permissionsResult.error && !legacyGrants) throw new Error(permissionsResult.error.message);
-  if (legacyRoles !== legacyGrants)
-    throw new Error(
-      'Authorization schema is incomplete. Apply matching role and permission migrations.',
-    );
-
-  const roles: UserRole[] = legacyRoles
-    ? [roleFromName(role.name, role.display_name, role.level)]
-    : rolesResult.data || [];
-  const permissions: Permission[] = legacyGrants
-    ? legacyPermissions(role.permissions)
-    : permissionsResult.data || [];
-  if (
-    !Array.isArray(roles) ||
-    roles.some(
-      (item) => !item || typeof item.role_name !== 'string' || !Number.isFinite(item.level),
-    )
-  ) {
-    throw new Error('Invalid role response from the authorization service.');
-  }
-  if (roles.length === 0)
-    throw new Error('No active role is assigned to this account. Contact your administrator.');
-  if (
-    !Array.isArray(permissions) ||
-    permissions.some((item) => !item || typeof item.permission_key !== 'string')
-  ) {
-    throw new Error('Invalid permission response from the authorization service.');
-  }
-
   // Display metadata is optional and never determines identity or permissions.
   // Read the verified membership's company/branch directly, without relying on
   // historical FK aliases or any nested values carried in a profile response.
-  const [company, branch] = await Promise.all([
+  const display = Promise.all([
     (async () => {
       try {
         const result = await client
@@ -145,5 +100,53 @@ export async function readAccessSnapshot(
       }
     })(),
   ]);
+
+  const [roleResult, rolesResult, permissionsResult] = await authorization;
+  if (roleResult.error) throw new Error(roleResult.error.message);
+  const role = roleResult.data;
+  if (
+    !role ||
+    !role.name ||
+    (role.company_id != null && role.company_id !== profile.company_id) ||
+    (role.status != null && role.status !== 'active')
+  ) {
+    throw new Error('Your assigned role is unavailable or belongs to another company.');
+  }
+
+  // The canonical legacy schema has role JSON grants; enterprise RBAC has RPCs.
+  // Only an explicitly missing RPC permits legacy resolution. Network/denial errors fail closed.
+  const legacyRoles = isMissingRpc(rolesResult.error);
+  const legacyGrants = isMissingRpc(permissionsResult.error);
+  if (rolesResult.error && !legacyRoles) throw new Error(rolesResult.error.message);
+  if (permissionsResult.error && !legacyGrants) throw new Error(permissionsResult.error.message);
+  if (legacyRoles !== legacyGrants)
+    throw new Error(
+      'Authorization schema is incomplete. Apply matching role and permission migrations.',
+    );
+
+  const roles: UserRole[] = legacyRoles
+    ? [roleFromName(role.name, role.display_name, role.level)]
+    : rolesResult.data || [];
+  const permissions: Permission[] = legacyGrants
+    ? legacyPermissions(role.permissions)
+    : permissionsResult.data || [];
+  if (
+    !Array.isArray(roles) ||
+    roles.some(
+      (item) => !item || typeof item.role_name !== 'string' || !Number.isFinite(item.level),
+    )
+  ) {
+    throw new Error('Invalid role response from the authorization service.');
+  }
+  if (roles.length === 0)
+    throw new Error('No active role is assigned to this account. Contact your administrator.');
+  if (
+    !Array.isArray(permissions) ||
+    permissions.some((item) => !item || typeof item.permission_key !== 'string')
+  ) {
+    throw new Error('Invalid permission response from the authorization service.');
+  }
+
+  const [company, branch] = await display;
   return { user: { ...profile, role, company, branch } as UserWithDetails, roles, permissions };
 }
