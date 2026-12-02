@@ -14,6 +14,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { useTranslation } from 'react-i18next';
 const ProductionLogin = lazy(() => import('./components/ProductionLogin'));
 import ProtectedRoute from '../components/ProtectedRoute';
+import DesktopInstallPrompt from './components/DesktopInstallPrompt';
 const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'));
 import MainLayout from './layout/MainLayout';
@@ -137,6 +138,7 @@ const router = createBrowserRouter(
         element={
           <ProtectedRoute requiredRole="cashier">
             <CashierLayout />
+            <DesktopInstallPrompt />
           </ProtectedRoute>
         }
       >
@@ -150,6 +152,7 @@ const router = createBrowserRouter(
         element={
           <ProtectedRoute>
             <MainLayout />
+            <DesktopInstallPrompt />
           </ProtectedRoute>
         }
       >
