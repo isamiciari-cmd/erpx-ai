@@ -138,6 +138,7 @@
 
 .erpx-login-toolbar .erpx-login-language,
 .erpx-login-appearance,
+.erpx-login-card-motion,
 .erpx-login-website {
   justify-content: center;
   min-height: 44px;
@@ -472,6 +473,14 @@
 }
 
 .erpx-login-verification {
+  position: fixed;
+  inset: 0;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 16px;
+  padding-block-end: max(16px, env(safe-area-inset-bottom));
   background: #fff;
   color: #1d1930;
 }
@@ -481,7 +490,41 @@
   color: #f8f7fe;
 }
 
+.erpx-login-verification-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.erpx-login-verification[data-motion='true'] .erpx-login-verification-video {
+  visibility: visible;
+}
+
+.erpx-login-verification-status {
+  position: relative;
+  margin: 0;
+  text-align: center;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+.erpx-login-verification[data-motion='true'] .erpx-login-verification-status {
+  align-self: end;
+  margin-block-end: clamp(14px, 4dvh, 32px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: #080918db;
+  color: #fff;
+}
+
 .erpx-login[data-theme='light'] {
+  position: relative;
+  isolation: isolate;
   --login-ink: #1d1930;
   --login-muted: #615d72;
   --login-accent: #5a3be0;
@@ -491,12 +534,48 @@
   color-scheme: light;
 }
 
+.erpx-login-page-video {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  pointer-events: none;
+}
+
 .erpx-login[data-theme='light'] .erpx-login-frame {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   width: min(100%, 1200px);
   border-color: #e4e1eb;
   border-radius: 28px;
-  background: #fff;
+  background: #272043;
   box-shadow: 0 24px 64px #2816550d, 0 2px 6px #28165508;
+}
+
+.erpx-login-card-video {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  filter: brightness(.74);
+  pointer-events: none;
+}
+
+.erpx-login[data-theme='light'] .erpx-login-header .erpx-login-brand,
+.erpx-login[data-theme='light'] .erpx-login-header .erpx-login-brand bdi span {
+  color: #fff;
+}
+
+.erpx-login-card-motion {
+  display: grid;
+  place-items: center;
 }
 
 .erpx-login[data-theme='light'] .erpx-login-layout {
@@ -509,12 +588,24 @@
 
 .erpx-login[data-theme='light'] .erpx-login-mark { background: #eee9ff; }
 
-.erpx-login[data-theme='light'] :is(.erpx-login-language, .erpx-login-appearance, .erpx-login-website) { background: #fff; }
+.erpx-login[data-theme='light'] :is(.erpx-login-language, .erpx-login-appearance, .erpx-login-card-motion, .erpx-login-website) { background: #fff; }
 
-.erpx-login[data-theme='light'] :is(.erpx-login-language, .erpx-login-appearance, .erpx-login-website, .erpx-login-register):hover { background: #f6f4fa; }
+.erpx-login[data-theme='light'] :is(.erpx-login-language, .erpx-login-appearance, .erpx-login-card-motion, .erpx-login-website, .erpx-login-register):hover { background: #f6f4fa; }
 
-.erpx-login[data-theme='light'] .erpx-login-content { width: min(100%, 390px); }
+.erpx-login[data-theme='light'] .erpx-login-content {
+  width: min(100%, 390px);
+  color: #fff;
+}
 .erpx-login[data-theme='light'] h1 { font-size: clamp(2rem, 3.2vw, 3.1rem); }
+.erpx-login[data-theme='light'] .erpx-login-content h1 { color: #fff; }
+.erpx-login[data-theme='light'] .erpx-login-intro { color: #f0e9fb; }
+.erpx-login[data-theme='light'] .erpx-login-content .erpx-login-forgot { color: #f0e1ff; }
+.erpx-login[data-theme='light'] .erpx-login-content .erpx-login-register { background: #fff; }
+.erpx-login[data-theme='light'] .erpx-login-content .erpx-login-register:hover { background: #f6f4fa; }
+
+.erpx-login[data-theme='light'] :is(.erpx-login-header, .erpx-login-content) :is(button, a, input, select):focus-visible {
+  outline-color: #e1caff;
+}
 
 .erpx-login[data-theme='light'] .erpx-login-input {
   border-color: #d9d5e3;
@@ -553,8 +644,8 @@
   border: 1px solid #e9e3f8;
   border-radius: 22px;
   background:
-    radial-gradient(ellipse at 50% 65%, #ded4fc 0, transparent 72%),
-    linear-gradient(145deg, #f7f5fd, #eee9f9);
+    radial-gradient(ellipse at 50% 65%, #ded4fcbb 0, transparent 72%),
+    linear-gradient(145deg, #f7f5fde8, #eee9f9d9);
 }
 
 .erpx-login-preview-copy { text-align: center; }
@@ -848,4 +939,45 @@
   .erpx-pos-toolbar > div > div:first-child {
     flex: 1 0 100%;
   }
+}
+
+.erpx-desktop-install {
+  position: fixed;
+  inset-inline-end: 20px;
+  inset-block-end: max(20px, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: grid;
+  gap: 14px;
+  width: min(380px, calc(100% - 40px));
+  padding: 16px;
+  border: 1px solid var(--app-border);
+  border-radius: 14px;
+  background: var(--app-surface);
+  color: var(--app-text);
+  box-shadow: 0 12px 36px #080c2033;
+}
+
+.erpx-desktop-install-summary,
+.erpx-desktop-install-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.erpx-desktop-install-summary img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+}
+
+.erpx-desktop-install-summary p {
+  margin: 4px 0 0;
+  color: var(--app-muted);
+  font-size: .875rem;
+}
+
+.erpx-desktop-install-actions {
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
