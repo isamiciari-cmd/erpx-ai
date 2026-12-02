@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import loginVerificationVideo from '../../assets/login-verification.mp4?url';
+import loginCardVideo from '../../assets/login-card-background.mp4?url';
 import {
   AlertCircle, ArrowRight, ArrowUpRight, BarChart3, Eye, EyeOff, Globe,
-  Layers3, Package, ReceiptText,
+  Layers3, Package, Pause, Play, ReceiptText,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedCopy } from '@/i18n/localizedCopy';
@@ -24,33 +26,35 @@ function localUsername(value: string) {
     ? trimmed.slice(0, -ACCOUNT_SUFFIX.length)
     : value;
 }
-// Main video from Outcrowd's CoreShift shot on Dribbble.
-const LOGIN_INTRO_VIDEO = 'https://cdn.dribbble.com/userupload/42824629/file/original-f0bde744caba8b9b04b7bc81e600350c.mp4';
-
 function LoginVerification({ arabic, showVideo }: { arabic: boolean; showVideo: boolean }) {
   const reduceMotion = useReducedMotion();
   const { theme } = useTheme();
   const [videoFailed, setVideoFailed] = useState(false);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  const showMotion = showVideo && !reduceMotion && !videoFailed;
 
   return (
-    <main className="erpx-login-verification min-h-dvh grid place-items-center p-4" data-theme={theme} dir={arabic ? 'rtl' : 'ltr'}>
-      <div className="flex w-full max-w-3xl flex-col items-center gap-5">
-        {showVideo && !reduceMotion && !videoFailed && (
-          <video
-            src={LOGIN_INTRO_VIDEO}
-            autoPlay
-            muted
-            playsInline
-            loop
-            onError={() => setVideoFailed(true)}
-            aria-hidden="true"
-            className="w-full max-h-[68dvh] object-contain"
-          />
-        )}
-        <p role="status" className="text-center text-sm font-medium">
-          {arabic ? 'جارٍ التحقق من الهوية…' : 'Verifying your identity…'}
-        </p>
-      </div>
+    <main
+      className="erpx-login-verification"
+      data-theme={theme}
+      data-motion={showMotion && videoPlaying}
+      dir={arabic ? 'rtl' : 'ltr'}
+    >
+      {showMotion && (
+        <video
+          src={loginVerificationVideo}
+          autoPlay
+          muted
+          playsInline
+          aria-hidden="true"
+          onPlaying={() => setVideoPlaying(true)}
+          onError={() => setVideoFailed(true)}
+          className="erpx-login-verification-video"
+        />
+      )}
+      <p role="status" className="erpx-login-verification-status">
+        {arabic ? 'جارٍ التحقق من الهوية…' : 'Verifying your identity…'}
+      </p>
     </main>
   );
 }
@@ -149,6 +153,7 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
   const { t, i18n } = useTranslation();
   const copy = useLocalizedCopy();
   const { theme } = useTheme();
+  const reduceMotion = useReducedMotion();
   const arabic = (i18n.resolvedLanguage || i18n.language).startsWith('ar');
   const { signIn, currentUser, loading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -158,6 +163,8 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [cardMotionPaused, setCardMotionPaused] = useState(false);
+  const [cardVideoFailed, setCardVideoFailed] = useState(false);
   const [error, setError] = useState(!hasSupabaseConfig && !isDemoMode ? 'إعدادات الاتصال بقاعدة البيانات غير مكتملة. تواصل مع مسؤول النظام.' : '');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [introComplete, setIntroComplete] = useState(false);
@@ -252,15 +259,43 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
   if (authLoading) return <LoginVerification arabic={arabic} showVideo={false} />;
   if (currentUser) return <Navigate to={destination} replace />;
 
+  const hasCardVideo = theme === 'light' && !reduceMotion && !cardVideoFailed;
+  const cardMotionLabel = cardMotionPaused
+    ? (arabic ? 'تشغيل حركة الخلفية' : 'Play background animation')
+    : (arabic ? 'إيقاف حركة الخلفية' : 'Pause background animation');
+
   return (
     <main className="erpx-login" data-theme={theme} dir={arabic ? 'rtl' : 'ltr'}>
       <div className="erpx-login-frame">
+        {hasCardVideo && !cardMotionPaused && (
+          <video
+            className="erpx-login-card-video"
+            src={loginCardVideo}
+            autoPlay
+            muted
+            loop
+            playsInline
+            aria-hidden="true"
+            onError={() => setCardVideoFailed(true)}
+          />
+        )}
         <header className="erpx-login-header">
           <Link to="/" className="erpx-login-brand" aria-label="ERPX-AI">
             <span className="erpx-login-mark"><Layers3 size={20} aria-hidden="true" /></span>
             <bdi>ERPX<span>-AI</span></bdi>
           </Link>
           <div className="erpx-login-toolbar">
+            {hasCardVideo && (
+              <button
+                type="button"
+                className="erpx-login-card-motion"
+                aria-label={cardMotionLabel}
+                title={cardMotionLabel}
+                onClick={() => setCardMotionPaused(!cardMotionPaused)}
+              >
+                {cardMotionPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
+              </button>
+            )}
             <ThemePreferenceSelect className="erpx-login-appearance" />
             <LanguageSwitcher variant="compact" className="erpx-login-language" />
             <Link to="/" className="erpx-login-website">
