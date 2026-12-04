@@ -13,27 +13,42 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.20.0'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec tsc --noEmit
+      - run: pnpm run typecheck
       - run: pnpm test
+      - run: node --test scripts/release-environment.test.mjs
+      - run: pnpm run build
+      - run: node scripts/check-deployment-safety.mjs
       - run: node --test database/build-migrations.test.mjs
       - run: node database/build-migrations.mjs --check
-      - run: npm install --prefix database/tests --no-audit --no-fund
+      - run: npm ci --prefix database/tests --no-audit --no-fund
       - run: node database/tests/transactions.mjs
       - run: node database/tests/business-workflows.mjs
       - run: node database/tests/role-security.mjs
       - run: node database/tests/security-parity.mjs
+      - run: node database/tests/phase1-release-boundaries.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/ai/index.ts supabase/functions/zatca/index.ts supabase/functions/manage-users/index.ts
       - run: pnpm exec playwright install --with-deps chromium
       - run: node scripts/security-smoke.mjs
+      - run: node scripts/redesign-acceptance.mjs --quick
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
           name: browser-security-failure
           path: .tmp/security-smoke/failure.png
           if-no-files-found: ignore
+  dependency-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.20.0'
+      - run: pnpm audit --prod --audit-level high

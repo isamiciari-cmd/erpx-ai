@@ -431,6 +431,7 @@ function fixtureState(variant = 'normal') {
         status: 'completed',
       },
     ],
+    company_logos: [],
     business_records: business,
     business_record_events: [],
     chart_of_accounts: accounts,
