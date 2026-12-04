@@ -5,8 +5,7 @@ import loginVerificationVideo from '../../assets/login-verification.mp4?url';
 import loginCardVideo from '../../assets/login-card-background.mp4?url';
 import loginPageVideo from '../../assets/login-page-background.mp4?url';
 import {
-  AlertCircle, ArrowRight, ArrowUpRight, BarChart3, Eye, EyeOff, Globe,
-  Layers3, Package, Pause, Play, ReceiptText,
+  AlertCircle, ArrowRight, ArrowUpRight, Eye, EyeOff, Globe, Orbit,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useLocalizedCopy } from '@/i18n/localizedCopy';
@@ -15,6 +14,8 @@ import { supabase, isDemoMode, hasSupabaseConfig } from '../../lib/supabase';
 import { useAuth } from '../../contexts/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { ThemePreferenceSelect } from './ThemePreferenceSelect';
+import LoginShowcase from './LoginShowcase';
+import './login-glass.css';
 
 const LOGIN_INTRO_DURATION_MS = 10_000;
 const LOGIN_REQUEST_TIMEOUT_MS = 30_000;
@@ -60,92 +61,6 @@ function LoginVerification({ arabic, showVideo }: { arabic: boolean; showVideo: 
   );
 }
 
-function DarkWorkspacePreview({ arabic }: { arabic: boolean }) {
-  const previewRows = [
-    { reference: 'INV-2408', amount: '1,840.00', percentage: 78 },
-    { reference: 'INV-2407', amount: '975.00', percentage: 58 },
-    { reference: 'INV-2406', amount: '2,420.00', percentage: 94 },
-    { reference: 'INV-2405', amount: '680.00', percentage: 46 },
-    { reference: 'INV-2404', amount: '1,360.00', percentage: 70 },
-  ];
-
-  return (
-    <figure className="erpx-login-preview" dir={arabic ? 'rtl' : 'ltr'}>
-      <div className="erpx-login-diagram" aria-hidden="true">
-        <div className="erpx-login-art-window erpx-login-art-chart">
-          <div className="erpx-login-art-title"><BarChart3 size={16} />{arabic ? 'نظرة على المبيعات' : 'Sales overview'}</div>
-          <div className="erpx-login-art-total"><bdi>24,850</bdi> <span>{arabic ? 'ر.س' : 'SAR'}</span></div>
-          <div className="erpx-login-art-bars" dir="ltr">
-            {[27, 40, 31, 55, 49, 67, 53, 78, 63, 92, 76, 100, 86, 96].map((height, index) => (
-              <span key={index} style={{ height: height + '%' }} />
-            ))}
-          </div>
-        </div>
-        <div className="erpx-login-art-window erpx-login-art-invoices">
-          <div className="erpx-login-art-title"><ReceiptText size={16} />{arabic ? 'الفواتير' : 'Invoices'}</div>
-          <div className="erpx-login-art-row erpx-login-art-columns">
-            <span>{arabic ? 'رقم الفاتورة' : 'Invoice no.'}</span>
-            <span>{arabic ? 'المبلغ' : 'Amount'}</span>
-            <span>{arabic ? 'التحصيل' : 'Collection'}</span>
-          </div>
-          {previewRows.map(({ reference, amount, percentage }) => (
-            <div className="erpx-login-art-row" key={reference}>
-              <bdi>{reference}</bdi><bdi>{amount}</bdi>
-              <span className="erpx-login-art-progress"><span style={{ width: percentage + '%' }} /></span>
-            </div>
-          ))}
-        </div>
-        <div className="erpx-login-art-tile" data-tile="sales"><BarChart3 size={34} /></div>
-        <div className="erpx-login-art-tile" data-tile="inventory"><Package size={29} /></div>
-        <div className="erpx-login-art-tile" data-tile="invoices"><ReceiptText size={27} /></div>
-      </div>
-      <figcaption>{arabic ? 'معاينة ببيانات توضيحية' : 'Preview with sample data'}</figcaption>
-    </figure>
-  );
-}
-
-function LightWorkspacePreview({ arabic }: { arabic: boolean }) {
-  return (
-    <aside className="erpx-login-preview erpx-login-preview-light">
-      <div className="erpx-login-preview-copy">
-        <h2>{arabic ? 'تابع أعمالك من مكان واحد' : 'Run your business in one place'}</h2>
-        <p>{arabic ? 'المبيعات والمخزون والفوترة في مساحة عمل واحدة.' : 'Sales, inventory, and invoicing in one workspace.'}</p>
-      </div>
-
-      <figure className="erpx-login-figure">
-        <figcaption>{arabic ? 'معاينة ببيانات توضيحية' : 'Preview with sample data'}</figcaption>
-        <div className="erpx-login-sample" aria-hidden="true">
-          <div className="erpx-login-sample-main">
-            <div className="erpx-login-sample-label">
-              <span className="erpx-login-sample-icon"><BarChart3 size={17} /></span>
-              {arabic ? 'المبيعات' : 'Sales'}
-            </div>
-            <div className="erpx-login-sample-amount">
-              <strong><bdi>24,850</bdi></strong>
-              <span>{arabic ? 'ر.س' : 'SAR'}</span>
-            </div>
-            <div className="erpx-login-sample-chart" dir="ltr">
-              {[34, 45, 39, 64, 51, 72, 60, 92, 78, 100, 87, 96].map((height, index) => (
-                <span key={index} style={{ height: height + '%' }} />
-              ))}
-            </div>
-          </div>
-          <div className="erpx-login-sample-row">
-            <span className="erpx-login-sample-icon" data-type="inventory"><Package size={17} /></span>
-            <span>{arabic ? 'المخزون' : 'Inventory'}</span>
-            <bdi>128</bdi>
-          </div>
-          <div className="erpx-login-sample-row">
-            <span className="erpx-login-sample-icon" data-type="invoices"><ReceiptText size={17} /></span>
-            <span>{arabic ? 'الفواتير' : 'Invoices'}</span>
-            <bdi>32</bdi>
-          </div>
-        </div>
-      </figure>
-    </aside>
-  );
-}
-
 interface ProductionLoginProps {
   onLoginSuccess?: () => void;
 }
@@ -164,7 +79,7 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [cardMotionPaused, setCardMotionPaused] = useState(false);
+  const [motionPaused, setMotionPaused] = useState(false);
   const [cardVideoFailed, setCardVideoFailed] = useState(false);
   const [pageVideoFailed, setPageVideoFailed] = useState(false);
   const [error, setError] = useState(!hasSupabaseConfig && !isDemoMode ? 'إعدادات الاتصال بقاعدة البيانات غير مكتملة. تواصل مع مسؤول النظام.' : '');
@@ -261,15 +176,11 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
   if (authLoading) return <LoginVerification arabic={arabic} showVideo={false} />;
   if (currentUser) return <Navigate to={destination} replace />;
 
-  const hasCardVideo = theme === 'light' && !reduceMotion && !cardVideoFailed;
-  const hasPageVideo = theme === 'light' && !reduceMotion && !pageVideoFailed;
-  const cardMotionLabel = cardMotionPaused
-    ? (arabic ? 'تشغيل حركة الخلفية' : 'Play background animation')
-    : (arabic ? 'إيقاف حركة الخلفية' : 'Pause background animation');
-
+  const hasCardVideo = theme === 'light' && !reduceMotion && !motionPaused && !cardVideoFailed;
+  const hasPageVideo = theme === 'light' && !reduceMotion && !motionPaused && !pageVideoFailed;
   return (
-    <main className="erpx-login" data-theme={theme} dir={arabic ? 'rtl' : 'ltr'}>
-      {hasPageVideo && !cardMotionPaused && (
+    <main className="erpx-login erpx-login-glass" data-theme={theme} dir={arabic ? 'rtl' : 'ltr'}>
+      {hasPageVideo && (
         <video
           className="erpx-login-page-video"
           src={loginPageVideo}
@@ -282,7 +193,7 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
         />
       )}
       <div className="erpx-login-frame">
-        {hasCardVideo && !cardMotionPaused && (
+        {hasCardVideo && (
           <video
             className="erpx-login-card-video"
             src={loginCardVideo}
@@ -296,21 +207,10 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
         )}
         <header className="erpx-login-header">
           <Link to="/" className="erpx-login-brand" aria-label="ERPX-AI">
-            <span className="erpx-login-mark"><Layers3 size={20} aria-hidden="true" /></span>
+            <span className="erpx-login-mark"><Orbit size={25} aria-hidden="true" /></span>
             <bdi>ERPX<span>-AI</span></bdi>
           </Link>
           <div className="erpx-login-toolbar">
-            {(hasCardVideo || hasPageVideo) && (
-              <button
-                type="button"
-                className="erpx-login-card-motion"
-                aria-label={cardMotionLabel}
-                title={cardMotionLabel}
-                onClick={() => setCardMotionPaused(!cardMotionPaused)}
-              >
-                {cardMotionPaused ? <Play size={16} aria-hidden="true" /> : <Pause size={16} aria-hidden="true" />}
-              </button>
-            )}
             <ThemePreferenceSelect className="erpx-login-appearance" />
             <LanguageSwitcher variant="compact" className="erpx-login-language" />
             <Link to="/" className="erpx-login-website">
@@ -389,22 +289,28 @@ export default function ProductionLogin({ onLoginSuccess }: ProductionLoginProps
                   </button>
                 </div>
 
-                <button
-                  type="submit"
-                  disabled={!hasSupabaseConfig && !isDemoMode}
-                  className="erpx-login-submit"
-                >
-                  {t('auth.signIn')}
-                  <ArrowRight size={17} aria-hidden="true" />
-                </button>
+                <div className="erpx-login-actions">
+                  <button
+                    type="submit"
+                    disabled={!hasSupabaseConfig && !isDemoMode}
+                    className="erpx-login-submit"
+                  >
+                    {t('auth.signIn')}
+                    <ArrowRight size={17} aria-hidden="true" />
+                  </button>
+                  <Link to="/register" className="erpx-login-register">
+                    {t('auth.registerNewCompany')}
+                  </Link>
+                </div>
               </form>
-
-              <Link to="/register" className="erpx-login-register">
-                {t('auth.registerNewCompany')}
-              </Link>
             </div>
           </section>
-          {theme === 'dark' ? <DarkWorkspacePreview arabic={arabic} /> : <LightWorkspacePreview arabic={arabic} />}
+          <LoginShowcase
+            arabic={arabic}
+            reduceMotion={!!reduceMotion}
+            motionPaused={motionPaused}
+            onMotionToggle={() => setMotionPaused((paused) => !paused)}
+          />
         </div>
       </div>
     </main>
