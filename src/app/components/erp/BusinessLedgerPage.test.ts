@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LedgerJournal } from '../../../services/businessRecordsService';
 import { financeResources } from '../../../i18n/finance';
-import { buildLedgerReport } from './BusinessLedgerPage';
+import { buildLedgerReport, rollUpAccountBalances } from './BusinessLedgerPage';
 import { useBusinessAccess } from './BusinessRecordsPage';
 
 const trusted = vi.hoisted(() => ({ roles: new Set<string>(), grants: new Set<string>() }));
@@ -52,6 +52,27 @@ const source = () => [
 ];
 
 describe('Native posted ledger period report', () => {
+  it('accepts balanced native POS entries with zero VAT or COGS lines', () => {
+    const posted = journal('tax-exempt','2026-01-01',100);
+    posted.lines.push({account_id:'tax',account:{...cash,id:'tax'},debit_amount:0,credit_amount:0});
+    const report = buildLedgerReport([posted]);
+    expect(report.details).toHaveLength(2);
+    expect(report.balances.map(row=>row.closing)).toEqual([100,-100]);
+  });
+  it('starts running balances at the opening debit or credit and preserves exact cents', () => {
+    const report = buildLedgerReport([
+      journal('opening','2025-12-31',10.01),journal('period','2026-01-03',0.09),
+    ], '2026-01-01');
+    expect(report.details.map(row=>row.running)).toEqual([10.1,-10.1]);
+  });
+  it('rolls up nested parents without reusing them as posting totals', () => {
+    const group = {id:'group',account_code:'1',account_name:'Assets',account_type:'asset'};
+    const middle = {...group,id:'middle',parent_account_id:group.id};
+    const accounts = [group,middle,{...cash,parent_account_id:middle.id},revenue];
+    const report = buildLedgerReport([journal('entry','2026-01-01',100)]);
+    expect(rollUpAccountBalances(accounts,report.balances).map(row=>row.closing)).toEqual([100,100]);
+    expect(report.balances.reduce((sum,row)=>sum+row.closing,0)).toBe(0);
+  });
   it('keeps opening, period movement and closing separate', () => {
     const report = buildLedgerReport(source(), '2026-01-01', '2026-01-31');
     expect(report.balances.find((row) => row.account_id === 'cash')).toMatchObject({

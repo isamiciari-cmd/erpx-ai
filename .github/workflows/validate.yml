@@ -29,6 +29,7 @@ jobs:
       - run: node database/tests/role-security.mjs
       - run: node database/tests/security-parity.mjs
       - run: node database/tests/phase1-release-boundaries.mjs
+      - run: node database/tests/financial-sprint1.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x

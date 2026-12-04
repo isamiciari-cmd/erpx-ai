@@ -24,3 +24,5 @@ Commercial Release V1.0 remains on hold. The candidate has local evidence for a 
 After owner approval for Phase 1C, first reconcile and provision the hosted-equivalent isolated baseline, then run the role matrix and Auth/Storage verification, exercise backup and rollback, and approve the exact staging artifact. Billing or Auth changes, hosted migration application, provider activation and commercial deployment require their own owner decisions. Record the accountant's reconciliation, branch hardware and applicable ZATCA evidence against the candidate before signing release.
 
 Phase 1B.1 keeps the hold in place. Use the [acceptance record](../qa/PHASE_1B1_ACCEPTANCE_REPORT.md) and [financial plan](PHASE_1C_FINANCIAL_BACKLOG.md) for owner review.
+
+Sprint 1 remains isolated from the approved release candidate. Require environment parity, full finance role coverage through Auth, PostgREST, Storage and Edge, and the [accountant sign-off](../qa/ACCOUNTANT_ACCEPTANCE_CHECKLIST.md) before integrating. [Sprint QA](../qa/PHASE_1C_SPRINT_1_TEST_REPORT.md)
