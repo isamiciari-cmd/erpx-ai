@@ -63,6 +63,11 @@ async function verifyFinancialApi(binary,entry) {
     assert.equal((await api(null,path)).status,401);
     assert.equal((await api(accountant,'journal_entries',{company_id:company,entry_number:'HTTP-BYPASS',entry_date:new Date().toISOString().slice(0,10),status:'posted',created_by:accountant})).status,403);
     assert.equal((await api(accountant,'rpc/read_financial_journal_audit',{p_entry:entry})).body.length,2);
+    const cutoff=(await one(db,'SELECT current_date::text AS today')).today;
+    assert.deepEqual(await api(accountant,'rpc/preview_receivable_control',{p_company:company,p_as_of:cutoff}),
+      {status:200,body:{ledger:0,subledger:0,difference:0}});
+    assert.equal((await api(foreignAdmin,'rpc/preview_receivable_control',{p_company:company,p_as_of:cutoff})).status,403);
+    assert.equal((await api(cashier,'rpc/set_financial_period',{p_company:company,p_start:cutoff,p_end:cutoff,p_locked:true,p_reason:'Unauthorized'})).status,403);
     console.log('PASS PostgREST journal and line embedding, own scope, branch/company/cashier denial, anonymous denial and direct posting rejection');
   } finally {
     if (child.pid && child.exitCode===null) {
@@ -157,8 +162,13 @@ try {
   const pay=(amount,id)=>as(accountant,tx=>json(tx,"SELECT public.record_invoice_payment($1,$2,'cash',NULL,$3) AS value",[invoice.invoice_id,amount,id]));
   const first=randomUUID();
   assert.equal((await pay(40,first)).amount_due,75);
+  const aging=(actor,tenant)=>as(actor,tx=>tx.query('SELECT invoice_id,outstanding::text FROM public.receivable_aging($1,$2)',[tenant,today]));
+  assert.deepEqual((await aging(accountant,company)).rows,[{invoice_id:invoice.invoice_id,outstanding:'75.00'}]);
+  assert.deepEqual((await aging(remoteAccountant,company)).rows,[]);
+  await assert.rejects(aging(foreignAdmin,company),{code:'42501'});
   assert.equal((await pay(40,first)).amount_due,75);
   assert.equal((await pay(75,randomUUID())).amount_due,0);
+  assert.deepEqual((await aging(accountant,company)).rows,[]);
   const shiftResult=await as(cashier,tx=>one(tx,'SELECT * FROM public.close_pos_shift($1,115)',[shift]));
   assert.equal(Number(shiftResult.cash_difference),0);
 
@@ -213,6 +223,62 @@ try {
     (SELECT count(*)::int FROM public.audit_logs WHERE company_id=$1 AND entity_type='journal_entry') AS events
     FROM public.journal_entries j JOIN public.journal_entry_lines l ON l.journal_entry_id=j.id WHERE j.company_id=$1`,[company]);
   assert.deepEqual(totals,{journals:8,debit:'1695.02',credit:'1695.02',events:8});
+  const manager=randomUUID(), periodRole=randomUUID();
+  await db.query("INSERT INTO public.roles(id,company_id,name,permissions) VALUES($1,$2,'qa_period_admin','{\"all\":true}')",[periodRole,company]);
+  await db.query('INSERT INTO auth.users(id,email) VALUES($1,$2)',[manager,manager+'@qa.test']);
+  await db.query('INSERT INTO public.users(id,company_id,role_id,email) VALUES($1,$2,$3,$4)',[manager,company,periodRole,manager+'@qa.test']);
+  const period=(actor,locked,reason)=>as(actor,tx=>one(tx,'SELECT public.set_financial_period($1,$2,$2,$3,$4) AS id',[company,today,locked,reason]));
+  const periodId=await period(manager,true,'QA lock');
+  const control=await as(accountant,tx=>json(tx,'SELECT public.preview_receivable_control($1,$2) AS value',[company,today]));
+  assert.deepEqual(control,{ledger:0,subledger:0,difference:0});
+  const closing=await as(manager,tx=>json(tx,'SELECT public.preview_financial_close($1,$2) AS value',[company,periodId.id]));
+  assert.equal(closing.imbalanced,0);
+  assert.deepEqual(closing.outstanding_controls,['payables','inventory','bank','accountant_approval']);
+  await assert.rejects(as(foreignAdmin,tx=>tx.query('SELECT public.preview_financial_close($1,$2)',[company,periodId.id])),{code:'42501'});
+  assert.deepEqual(await period(manager,true,'QA lock'),periodId);
+  const pending=payload('Blocked entry',today,1);
+  const pendingApproved=await approve(pending);
+  await assert.rejects(saveJournal(accountant,pending,'posted',pendingApproved),{code:'55000'});
+  await assert.rejects(as(accountant,tx=>tx.query("SELECT public.receive_stock($1,$2,$3,1,'blocked',$4)",[company,product,warehouse,randomUUID()])),{code:'55000'});
+  await assert.rejects(period(accountant,false,'Unauthorized'),{code:'42501'});
+  assert.equal(await one(db,'SELECT count(*)::int AS n FROM public.journal_entries WHERE company_id=$1',[company]).then(row=>row.n),8);
+  assert.equal((await one(db,'SELECT quantity_available::int AS n FROM public.inventory WHERE product_id=$1',[product])).n,9);
+  await period(manager,false,'Approved QA reopen');
+  assert.equal((await one(db,"SELECT count(*)::int AS n FROM public.audit_logs WHERE entity_id=$1 AND action='financial_period_reopened'",[periodId.id])).n,1);
+  const openingRequest=randomUUID();
+  const intake=(actor,request,lines)=>as(actor,tx=>json(tx,
+    'SELECT public.prepare_opening_journal($1,$2,$3,$4) AS value',[company,yesterday,request,JSON.stringify(lines)]));
+  await assert.rejects(intake(manager,randomUUID(),bad.data.lines),/must balance/);
+  const openingDraft=await intake(manager,openingRequest,opening.data.lines);
+  assert.equal(openingDraft.status,'draft');
+  assert.equal((await intake(manager,openingRequest,opening.data.lines)).id,openingDraft.id);
+  await assert.rejects(intake(manager,randomUUID(),opening.data.lines),{code:'23505'});
+  await assert.rejects(intake(accountant,openingRequest,opening.data.lines),{code:'42501'});
+  if (native) {
+    let release, announce;
+    const holding=new Promise(resolve=>{announce=resolve;});
+    const finish=new Promise(resolve=>{release=resolve;});
+    const locker=as(manager,async tx=>{
+      await tx.query("SELECT public.set_financial_period($1,$2,$2,true,'QA concurrent lock')",[company,today]);
+      announce();
+      await finish;
+    });
+    await Promise.race([holding,locker]);
+    const posting=saveJournal(accountant,pending,'posted',pendingApproved).then(()=>null,error=>error.code);
+    let waited=false;
+    try {
+      for (let attempt=0;attempt<40&&!waited;attempt++) {
+        waited=(await one(db,`SELECT EXISTS(SELECT FROM pg_stat_activity WHERE pid<>pg_backend_pid()
+          AND wait_event='advisory' AND query LIKE 'SELECT public.save_business_record%') AS waiting`)).waiting;
+        if (!waited) await delay(50);
+      }
+    } finally { release(); }
+    await locker;
+    assert.ok(waited,'Concurrent posting did not reach the advisory lock');
+    assert.equal(await posting,'55000');
+    await period(manager,false,'QA reopen after concurrent test');
+  }
+  console.log('PASS scoped aging, idempotent lock, journal and inventory rollback, and audited reopening');
   if (native && process.env.ERPX_QA_POSTGREST_BINARY) await verifyFinancialApi(process.env.ERPX_QA_POSTGREST_BINARY,manual);
   await db.query('UPDATE public.users SET role_id=(SELECT role_id FROM public.users WHERE id=$2) WHERE id=$1',[accountant,cashier]);
   assert.equal((await as(accountant,tx=>one(tx,"SELECT count(*)::int AS n FROM public.journal_entries WHERE company_id=$1 AND status='posted'",[company]))).n,0);

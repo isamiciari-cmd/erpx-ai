@@ -457,6 +457,7 @@ export default function BusinessLedgerPage({
       <nav className="flex flex-wrap gap-2">
         {[
           ['ledger.journalEntries', '/finance/journal-entries'],
+          ['common.periodControls', '/finance/periods'],
           ['accounts.title', '/finance/accounting'],
           ['ledger.receivables', '/finance/accounts-receivable'],
           ['ledger.payables', '/finance/accounts-payable'],

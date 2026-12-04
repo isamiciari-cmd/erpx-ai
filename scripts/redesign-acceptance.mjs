@@ -465,6 +465,7 @@ function fixtureState(variant = 'normal') {
       },
     ],
     audit_logs: [],
+    financial_periods: [{id:uuid(830),company_id:companyId,starts_on:date,ends_on:date,locked:true}],
     developer_access_logs: [],
     emergency_access_logs: [],
     profiles: [],
@@ -658,6 +659,10 @@ async function mockContext(browser, base, language, variant = 'normal', dark = f
       return reply(syntheticSession());
     if (target.pathname.startsWith('/rest/v1/rpc/') && method === 'POST') {
       const rpc = target.pathname.split('/').at(-1);
+      if (session && body?.p_company===companyId && rpc==='receivable_aging')
+        return reply([{invoice_id:invoices[0].id,invoice_number:'QA-AGING-001',due_date:date,currency_code:'SAR',outstanding:75,overdue_days:0}]);
+      if (session && body?.p_company===companyId && rpc==='preview_receivable_control')
+        return reply({ledger:75,subledger:75,difference:0});
       if (rpc === 'read_financial_journal_audit' && session && body?.p_entry === journal.id)
         return reply([{id:uuid(756),action:'financial_posted',user_id:userId,created_at:now.toISOString(),
           new_values:{reference:journal.entry_number,debit:115,credit:115}}]);
@@ -1790,6 +1795,11 @@ try {
       await ready(page,'/finance/trial-balance');
       await page.getByRole('checkbox',{name:language==='ar'?'إظهار الأرصدة الصفرية':'Show zero balances'}).check();
       await page.getByRole('table').first().waitFor();
+      await noOverflow(page);
+      await ready(page,'/finance/periods');
+      await page.getByRole('button',{name:language==='ar'?'مقفلة للترحيل':'Locked for posting',exact:true}).waitFor();
+      await ready(page,'/finance/accounts-receivable');
+      await page.getByRole('link',{name:'QA-AGING-001',exact:true}).waitFor();
       await noOverflow(page);
     });
     await page.setViewportSize({ width: 1440, height: 1000 });

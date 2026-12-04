@@ -13,3 +13,5 @@ Company and branch ______ · Assessment date ______ · Build and database revisi
 Differences or scope exceptions ______
 
 Accountant name and signature ______ · Date ______
+
+Sprint 2 additional gates: approve period boundaries and reopening responsibility, reconcile the opening schedules to control accounts, review receivable cutoff, verify supplier liability and VAT treatment, reconcile imported bank statements and approve the year-end closing policy.

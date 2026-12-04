@@ -26,3 +26,5 @@ After owner approval for Phase 1C, first reconcile and provision the hosted-equi
 Phase 1B.1 keeps the hold in place. Use the [acceptance record](../qa/PHASE_1B1_ACCEPTANCE_REPORT.md) and [financial plan](PHASE_1C_FINANCIAL_BACKLOG.md) for owner review.
 
 Sprint 1 remains isolated from the approved release candidate. Require environment parity, full finance role coverage through Auth, PostgREST, Storage and Edge, and the [accountant sign-off](../qa/ACCOUNTANT_ACCEPTANCE_CHECKLIST.md) before integrating. [Sprint QA](../qa/PHASE_1C_SPRINT_1_TEST_REPORT.md)
+
+Sprint 2 remains isolated. Commercial approval also requires reconciled opening schedules, completed AR/AP/bank/inventory controls, a staged locking and recovery rehearsal, and an approved financial closing policy. [Sprint 2 evidence](../qa/PHASE_1C_SPRINT_2_TEST_REPORT.md)

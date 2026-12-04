@@ -52,6 +52,7 @@ const FinanceDashboardPage = lazy(() => import('./pages/finance/FinanceDashboard
 const JournalEntriesPage = lazy(() => import('./pages/finance/JournalEntriesPage'));
 const GeneralLedgerPage = lazy(() => import('./pages/finance/GeneralLedgerPage'));
 const TrialBalancePage = lazy(() => import('./pages/finance/TrialBalancePage'));
+const FinancialPeriodsPage = lazy(() => import('./pages/finance/FinancialPeriodsPage'));
 const AccountsReceivablePage = lazy(() => import('./pages/finance/AccountsReceivablePage'));
 const AccountsPayablePage = lazy(() => import('./pages/finance/AccountsPayablePage'));
 const CashBankManagementPage = lazy(() => import('./pages/finance/CashBankManagementPage'));
@@ -163,6 +164,7 @@ const router = createBrowserRouter(
         <Route path="finance/journal-entries" element={<JournalEntriesPage />} />
         <Route path="finance/general-ledger" element={<GeneralLedgerPage />} />
         <Route path="finance/trial-balance" element={<TrialBalancePage />} />
+        <Route path="finance/periods" element={<FinancialPeriodsPage />} />
         <Route path="finance/accounts-receivable" element={<AccountsReceivablePage />} />
         <Route path="finance/accounts-payable" element={<AccountsPayablePage />} />
         <Route path="finance/cash-bank" element={<CashBankManagementPage />} />

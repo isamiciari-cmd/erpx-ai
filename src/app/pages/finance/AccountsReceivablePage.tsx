@@ -10,6 +10,7 @@ import {
 } from '../../../services/businessReceivablesService';
 import { downloadBusinessCsv } from '../../../services/businessRecordsService';
 import { recordsToCsv } from '../../../services/businessRules';
+import ReceivableAgingPanel from './ReceivableAgingPanel';
 
 type Receipt = Awaited<ReturnType<typeof listBusinessReceipts>>[number];
 export default function AccountsReceivablePage() {
@@ -113,6 +114,7 @@ export default function AccountsReceivablePage() {
   }
   return (
     <section className="space-y-6 text-slate-900 dark:text-white">
+      {companyId && <ReceivableAgingPanel company={companyId}/>}
       <div className="flex flex-wrap justify-between gap-3">
         <div>
           <h1 className="text-3xl font-bold">Accounts receivable</h1>
