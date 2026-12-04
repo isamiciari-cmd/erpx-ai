@@ -117,6 +117,8 @@ Phase 0, 2026-12-04. Effort is estimated engineering and QA person-days, inclusi
 
 FIN-01, SAL-01, INV-01, POS-01 and SEC-01 were rerun as regressions within their established scopes. DOC-01 received browser printing evidence. No workflow status was promoted.
 
+Phase 1B.1 added catalog classification, refreshed Auth configuration evidence and repeated candidate checks. SEC-02 and SEC-03 stay `PARTIALLY_IMPLEMENTED`. Complete review and restore of the hosted-equivalent baseline before promoting either item. [Acceptance evidence](../qa/PHASE_1B1_ACCEPTANCE_REPORT.md) · [Phase 1C ticket proposals](PHASE_1C_FINANCIAL_BACKLOG.md)
+
 ## SAL-01 Draft, issue and list a standard sales invoice
 
 | Field | Requirement |

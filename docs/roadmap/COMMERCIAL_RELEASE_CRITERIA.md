@@ -22,3 +22,5 @@ Use the [branch sign-off worksheet](../FIRST_BRANCH_FIELD_ACCEPTANCE.md), [audit
 Commercial Release V1.0 remains on hold. The candidate has local evidence for a clean dependency install, build, browser acceptance and an isolated database restore. Hosted inspection was read-only. Exact staging parity, CI validation, full tenant and Storage behavior, a staged restore and the accountant, branch and applicable ZATCA gates remain open. [Phase 1A/B tests](../qa/PHASE_1AB_TEST_REPORT.md)
 
 After owner approval for Phase 1C, first reconcile and provision the hosted-equivalent isolated baseline, then run the role matrix and Auth/Storage verification, exercise backup and rollback, and approve the exact staging artifact. Billing or Auth changes, hosted migration application, provider activation and commercial deployment require their own owner decisions. Record the accountant's reconciliation, branch hardware and applicable ZATCA evidence against the candidate before signing release.
+
+Phase 1B.1 keeps the hold in place. Use the [acceptance record](../qa/PHASE_1B1_ACCEPTANCE_REPORT.md) and [financial plan](PHASE_1C_FINANCIAL_BACKLOG.md) for owner review.

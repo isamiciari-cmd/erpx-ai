@@ -18,3 +18,9 @@ Connected project `svxmlejmhlocsjjtftxd` was inspected using read-only Managemen
 - `20261204000300` enables the already-defined RLS policies on `leave_types` and `product_categories` where present. Hosted already has RLS enabled on all public tables. Validate client behavior on an isolated hosted-equivalent baseline before seeking approval to apply.
 
 Open reconciliation work includes historical identities, hosted-only tables, storage/auth parity and exact Edge bundle matching. No hosted migration was applied.
+
+## Phase 1B.1 refresh
+
+Fresh read-only metadata and clean comparison reproduced **663 structural differences**, **554 grant differences**, and **45 local / 53 hosted public tables**. The [machine-readable manifest](SCHEMA_PARITY_MANIFEST.json) includes one categorized entry per reported difference and no SQL or raw definitions. Categories distinguish observed security/control changes from differences still requiring disposition. They do not establish that an individual grant is safe to remove.
+
+All 53 hosted public tables still have RLS enabled. Storage catalog metadata, settings and Edge versions were reviewed separately. Complete cross-schema roles and inheritance, extension parity, Auth and Storage dependencies, and exact hosted Edge bundles are unresolved. Use the [remediation plan](MIGRATION_REMEDIATION_PLAN.md) before proposing any further schema changes.

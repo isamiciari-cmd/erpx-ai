@@ -1,0 +1,12 @@
+# Phase 1B.1 migration remediation plan
+
+Keep the existing financial references and history. The desired design is the existing transactional sales, invoice, inventory and membership model, with current RLS and tested authorization. The canonical baseline is appropriate for clean isolated replay. Hosted-only objects are preserved until their dependency and data lifecycle are confirmed. An object being present on one side is insufficient evidence that it should be copied or retired.
+
+| Order | Scope | Preflight and recovery |
+|---|---|---|
+| 1 | Rerun redacted catalog comparison and group equivalent migration identities. Start with known recorded versions for invoice and product policy work. | Assert project identity, keep the read transaction and use the same comparator for both captures. A source hash or equivalent definition is required before associating renamed migrations. |
+| 2 | Recheck local `20261204000100`, `20261204000200` and `20261204000300` on a hosted-compatible isolated clone. | Capture function definition, owner, ACL, policy definitions and table RLS flags. The legacy overload preflight aborts on an unexpected body. Restore the exact reviewed function definitions and grants if required. Recover forward from policy errors in staging with a narrowly scoped policy correction and rerun isolation tests before resuming traffic. |
+| 3 | Review roles and default privileges before classifying platform grants as expected. Reconcile mismatches for invoice, payment, inventory and user membership before lower-impact tables. | Capture direct and effective access separately. Check both company identities, authenticated and anon, including DELETE and TRUNCATE grants. A positive result in one role is insufficient to approve a grant change. |
+| 4 | Reconcile hosted-only relations, Storage/Auth-owned relations, Edge release dependencies and deprecated overloads. | Rehearse backups and restores in isolation, including object bytes and auth/identity dependencies. Preserve any table or RPC with unconfirmed external consumers. |
+
+Phase 1B.1 proposes no additional SQL based solely on differences in hashes or object names. Run `node database/inspection/compare-schema.mjs <catalog> <comparison>`, followed by `node database/inspection/classify-phase1-parity.mjs <prior-comparison> <current-comparison> docs/infrastructure/SCHEMA_PARITY_MANIFEST.json`. The manifest covers the comparator's public scope. Record remaining platform coverage separately. Hosted DDL requires a later approval.

@@ -23,3 +23,5 @@ Run the remaining commands listed in [test report](../qa/PHASE_1AB_TEST_REPORT.m
 ## Release notes and health verification
 
 This branch contains release checks, patched dependencies, limited SQL hardening and synthetic restore evidence. It does not include a deployment. The existing [release preparation](../../scripts/prepare-production-release.mjs) produces a version/manifest from the selected commit and previous deployment. The [post-release verifier](../../scripts/verify-production-release.mjs) now requires success for both public domains and the configured Vercel alias, plus nonempty hash-verified assets. Follow [deployment instructions](../DEPLOYMENT.md) and [rollback/recovery](../infrastructure/DISASTER_RECOVERY_PLAN.md) only after owner authorization.
+
+The approved implementation SHA `c1ead9763b9d68d0aaa95fc02af4213e81ecf132` was pushed to the dedicated development branch. Both GitHub Actions jobs passed for that SHA. [GitHub Actions](https://github.com/isamiciari-cmd/erpx-ai/actions/runs/47368584466) · [Phase 1B.1 acceptance](../qa/PHASE_1B1_ACCEPTANCE_REPORT.md)
