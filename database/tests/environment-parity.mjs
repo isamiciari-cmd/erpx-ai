@@ -27,5 +27,13 @@ try {
   await assert.rejects(db.query('SELECT * FROM public.kv_store_49449ec8'), {code:'42501'});
   await db.exec('RESET ROLE');
   assert.deepEqual((await db.query('SELECT value FROM public.kv_store_49449ec8')).rows,[{value:{synthetic:true}}]);
+  await db.exec(await sql('20261129000200_restrict_advisor_confirmed_grants.sql'));
+  const {rows:[advisor]} = await db.query(`SELECT
+    has_table_privilege('anon','public.notifications','INSERT') AS anon,
+    has_table_privilege('authenticated','public.notifications','INSERT') AS client,
+    has_table_privilege('service_role','public.notifications','INSERT') AS server,
+    has_function_privilege('authenticated','public.business_can_access(uuid,text,boolean)','EXECUTE') AS business,
+    (SELECT count(*)::int FROM pg_policies WHERE policyname IN ('System can create notifications','System can insert audit logs')) AS policies`);
+  assert.deepEqual(advisor,{anon:false,client:false,server:true,business:true,policies:0});
   console.log('PASS clean replay, absent legacy tables, repeated changes, client denial, and service-role KV access');
 } finally { await db.close(); }
