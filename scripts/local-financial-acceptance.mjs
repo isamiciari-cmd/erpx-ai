@@ -4,7 +4,7 @@
  */
 import { randomBytes, randomUUID } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { readFile, writeFile, mkdir, lstat } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, lstat, rename } from 'node:fs/promises';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -137,7 +137,7 @@ export function independentSql(sql, run = execFileSync) {
     options,
   ).trim();
 }
-async function loadRuntime(filename) {
+export async function loadRuntime(filename) {
   ensure(
     basename(filename) === 'local-runtime.private.json',
     'explicit_private_local_config_required',
@@ -157,17 +157,26 @@ $plain=[Text.Encoding]::UTF8.GetBytes(($envelope.payload|ConvertTo-Json -Depth 3
 $entropy=[Text.Encoding]::UTF8.GetBytes('${PROJECT}')
 $cipher=[Security.Cryptography.ProtectedData]::Protect($plain,$entropy,[Security.Cryptography.DataProtectionScope]::CurrentUser)
 [Array]::Clear($plain,0,$plain.Length)
-[IO.File]::WriteAllBytes($envelope.path,$cipher)
+$temporary=$envelope.path+'.'+[Guid]::NewGuid().ToString('N')+'.encrypted.tmp'
+$backup=$envelope.path+'.'+[Guid]::NewGuid().ToString('N')+'.encrypted.previous'
 $owner=[Security.Principal.WindowsIdentity]::GetCurrent().User
-$system=New-Object Security.Principal.SecurityIdentifier('S-1-5-18')
-$acl=New-Object Security.AccessControl.FileSecurity
-$acl.SetOwner($owner)
-$acl.SetAccessRuleProtection($true,$false)
-foreach($sid in @($owner,$system)) { $acl.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule($sid,'FullControl','Allow'))) }
-Set-Acl -LiteralPath $envelope.path -AclObject $acl
-$actual=Get-Acl -LiteralPath $envelope.path
-if(-not $actual.AreAccessRulesProtected) { throw 'acl' }
-foreach($rule in $actual.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])) { if($rule.IdentityReference.Value -ne $owner.Value -and $rule.IdentityReference.Value -ne 'S-1-5-18') { throw 'acl' } }
+function Assert-PrivateAcl($path) {
+ $actual=Get-Acl -LiteralPath $path
+ if(-not $actual.AreAccessRulesProtected) { throw 'acl' }
+ foreach($rule in $actual.GetAccessRules($true,$true,[Security.Principal.SecurityIdentifier])) { if($rule.IdentityReference.Value -ne $owner.Value -and $rule.IdentityReference.Value -ne 'S-1-5-18') { throw 'acl' } }
+}
+try {
+ [IO.File]::WriteAllBytes($temporary,$cipher)
+ & icacls.exe $temporary '/inheritance:r' '/grant:r' ('*'+$owner.Value+':(F)') '*S-1-5-18:(F)' '/Q' | Out-Null
+ if($LASTEXITCODE -ne 0) { throw 'acl' }
+ Assert-PrivateAcl $temporary
+ if([IO.File]::Exists($envelope.path)) { [IO.File]::Replace($temporary,$envelope.path,$backup,$true) }
+ else { [IO.File]::Move($temporary,$envelope.path) }
+ Assert-PrivateAcl $envelope.path
+} finally {
+ if([IO.File]::Exists($temporary)) { [IO.File]::Delete($temporary) }
+ if([IO.File]::Exists($backup)) { [IO.File]::Delete($backup) }
+}
 `;
 export function sealLoginFixture(filename, payload, run = execFileSync) {
   ensure(process.platform === 'win32', 'windows_dpapi_required_for_login_fixture');
@@ -175,7 +184,7 @@ export function sealLoginFixture(filename, payload, run = execFileSync) {
     run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', sealScript], {
       ...options,
       stdio: ['pipe', 'pipe', 'pipe'],
-      input: JSON.stringify({ path: filename, payload }),
+      input: JSON.stringify({ path: resolve(filename), payload }),
     });
   } catch {
     throw new AcceptanceError('dpapi_seal_or_owner_acl_failed');
@@ -218,6 +227,58 @@ $bytes=[Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes(
   } catch {
     throw new AcceptanceError('dpapi_unseal_or_owner_acl_failed');
   }
+}
+
+export function readIndependentScenarioEvidence(ids, run = execFileSync) {
+  for (const key of ['companyId', 'productId', 'warehouseId', 'supplierBillId', 'invoiceId', 'statementId']) ensure(uuid.test(ids[key]), 'scenario_evidence_identity_invalid');
+  const company = ids.companyId, product = ids.productId, warehouse = ids.warehouseId, bill = ids.supplierBillId, invoice = ids.invoiceId, statement = ids.statementId;
+  return JSON.parse(independentSql(`SELECT json_build_object('balances',(SELECT jsonb_object_agg(x.id,x.balance) FROM (SELECT a.id,coalesce(sum(l.debit_amount-l.credit_amount) FILTER (WHERE j.status='posted'),0) balance FROM public.chart_of_accounts a LEFT JOIN public.journal_entry_lines l ON l.account_id=a.id LEFT JOIN public.journal_entries j ON j.id=l.journal_entry_id WHERE a.company_id='${company}'::uuid GROUP BY a.id) x),'journals',(SELECT count(*) FROM public.journal_entries WHERE company_id='${company}'::uuid AND status='posted'),'inventory_quantity',(SELECT coalesce(sum(i.quantity_available),0) FROM public.inventory i JOIN public.products p ON p.id=i.product_id JOIN public.warehouses w ON w.id=i.warehouse_id WHERE p.company_id='${company}'::uuid AND w.company_id='${company}'::uuid AND i.product_id='${product}'::uuid AND i.warehouse_id='${warehouse}'::uuid),'stock_receipts',(SELECT count(*) FROM public.inventory_movements WHERE reference_id='${bill}'::uuid),'invoice_due',(SELECT amount_due FROM public.invoices WHERE id='${invoice}'::uuid AND company_id='${company}'::uuid),'statement_status',(SELECT status FROM public.bank_statements WHERE id='${statement}'::uuid AND company_id='${company}'::uuid))`, run));
+}
+export function assertPreCloseEvidence(evidence, ids) {
+  const expected = { bank: 10125, receivables: 0, payables: -1300, inventory: 2000, input_vat: 300, output_vat: -150, revenue: -1000, bank_fees: 25, capital: -10000, retained_earnings: 0, customer_advances: 0 };
+  ensure(Object.keys(expected).every(key => uuid.test(ids.accounts?.[key])), 'scenario_control_account_identity_invalid');
+  const balances = Object.fromEntries(Object.keys(expected).map(key => [key, Number(evidence.balances[ids.accounts[key]])]));
+  ensure(Object.entries(expected).every(([key, value]) => balances[key] === value), 'independent_ledger_balance_mismatch');
+  const values = Object.values(evidence.balances).map(Number);
+  const debit = values.filter(value => value > 0).reduce((sum, value) => sum + value, 0), credit = -values.filter(value => value < 0).reduce((sum, value) => sum + value, 0);
+  ensure(debit === 12450 && credit === 12450 && Number(evidence.journals) === 7, 'independent_trial_balance_or_post_count_mismatch');
+  ensure(Number(evidence.inventory_quantity) === 10 && Number(evidence.stock_receipts) === 1 && Number(evidence.invoice_due) === 0 && evidence.statement_status === 'approved', 'independent_subledger_evidence_mismatch');
+  return { balances, trialBalance: { debit, credit }, postedJournalCount: Number(evidence.journals), inventoryQuantity: Number(evidence.inventory_quantity), stockReceiptCount: Number(evidence.stock_receipts), invoiceDue: Number(evidence.invoice_due), statementStatus: evidence.statement_status };
+}
+export async function resumeEvidence(config) {
+  validateRuntime(config); verifyLocalMarker();
+  const directory = resolve(root, '.tmp/infrastructure'), reportFile = resolve(directory, 'local-financial-report.json'), sealedFile = resolve(directory, 'local-financial-login.private.dpapi');
+  const stat = await lstat(reportFile); ensure(stat.isFile() && !stat.isSymbolicLink() && stat.size < 200000, 'original_evidence_report_required');
+  const report = JSON.parse(await readFile(reportFile, 'utf8'));
+  ensure(report.format === 'erpx_actual_local_financial_acceptance_v1' && report.projectId === PROJECT && report.annualCloseDeferred === true && report.preClose, 'original_scenario_report_required');
+  ensure(report.passed === false && report.failure === 'dpapi_seal_or_owner_acl_failed' && report.checks.at(-1)?.name === 'independent_docker_sql_balances_trial_balance_and_subledger_evidence' && report.checks.at(-1)?.status === 'failed' && report.checks.slice(0, -1).every(row => row.status === 'passed'), 'only_original_sealing_failure_can_resume');
+  const fixture = readSealedLoginFixture(sealedFile), ids = report.ids;
+  ensure(fixture.companyId === ids.companyId && fixture.ids?.companyId === ids.companyId, 'sealed_company_evidence_mismatch');
+  for (const key of ['warehouseId', 'productId', 'serviceProductId', 'customerId', 'supplierId', 'bankAccountId', 'openingId', 'invoiceId', 'supplierBillId', 'supplierPaymentId', 'statementId']) ensure(uuid.test(ids[key]) && (!fixture.ids[key] || fixture.ids[key] === ids[key]), 'sealed_document_evidence_mismatch');
+  for (const role of ['admin', 'accountant', 'reviewer']) ensure(fixture.actors?.[role]?.userId === ids.actors?.[role] && typeof fixture.actors[role].password === 'string', 'sealed_actor_evidence_mismatch');
+  for (const [key, account] of Object.entries(ids.accounts || {})) ensure(uuid.test(account) && fixture.ids.accounts?.[key] === account, 'sealed_account_evidence_mismatch');
+  const evidence = readIndependentScenarioEvidence(ids), verified = assertPreCloseEvidence(evidence, ids);
+  const { createClient } = await import('@supabase/supabase-js');
+  const api = createClient(ORIGIN, config.anonKey, { global: { fetch: localOnlyFetch }, auth: { persistSession: false, detectSessionInUrl: false, autoRefreshToken: false } });
+  try {
+    const login = fixture.actors.accountant;
+    const signed = await api.auth.signInWithPassword({ email: login.email, password: login.password }); ensure(!signed.error && signed.data.user?.id === login.userId, 'existing_real_auth_login_failed');
+    const member = await api.from('users').select('id,company_id').eq('id', login.userId).single(); ensure(!member.error && member.data?.company_id === ids.companyId, 'existing_real_auth_company_mismatch');
+    const result = await api.rpc('read_financial_reconciliation', { p_company: ids.companyId, p_as_of: report.preClose.businessDate }); ensure(!result.error && result.data, 'resume_reconciliation_read_failed');
+    const reconciliation = result.data;
+    ensure(['AR', 'AP', 'inventory', 'bank'].every(key => reconciliation[key]?.ready === true && Number(reconciliation[key].difference) === 0), 'resume_reconciliation_not_balanced');
+    sealLoginFixture(sealedFile, { ...fixture, ids });
+    const reopened = readSealedLoginFixture(sealedFile);
+    ensure(reopened.companyId === fixture.companyId && ['admin', 'accountant', 'reviewer'].every(role => reopened.actors[role].userId === fixture.actors[role].userId && reopened.actors[role].password === fixture.actors[role].password) && reopened.ids.invoiceId === ids.invoiceId, 'atomic_reseal_roundtrip_failed');
+    const at = new Date().toISOString();
+    report.failureHistory = [...(report.failureHistory || []), { failure: report.failure, stage: report.checks.at(-1).name, originalFinishedAt: report.finishedAt, recoveredAt: at, method: 'independent_readonly_evidence_and_atomic_dpapi_reseal', credentialsReset: false, companyOrFinancialWrites: false }];
+    report.checks.at(-1).status = 'passed'; report.checks.at(-1).recoveredByResumeAt = at;
+    report.checks.push({ name: 'resume_verified_existing_gotrue_credentials_and_atomic_sealed_roundtrip', status: 'passed', at, financialWrites: false });
+    report.preClose = { ...report.preClose, ...verified, reconciliation };
+    report.passed = true; report.resumedAt = at; report.finishedAt = at; delete report.failure;
+    const temporary = reportFile + '.' + randomUUID() + '.tmp'; await writeFile(temporary, JSON.stringify(report, null, 2) + '\n'); await rename(temporary, reportFile);
+    return { report, reportFile };
+  } finally { api.auth.stopAutoRefresh(); }
 }
 
 export async function runAcceptance(config) {
@@ -913,6 +974,11 @@ export async function main(args = process.argv.slice(2)) {
         annualClose: 'deferred_until_browser_and_recovery',
       }),
     );
+    return;
+  }
+  if (args.length === 3 && args[0] === '--resume-evidence' && args[1] === '--config') {
+    const result = await resumeEvidence(await loadRuntime(resolve(args[2])));
+    console.log(JSON.stringify({ passed: result.report.passed, resumedEvidence: true, financialWrites: false, credentialsReset: false, report: result.reportFile, sealedLoginFixture: result.report.sealedLoginFixture }));
     return;
   }
   ensure(
