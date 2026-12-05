@@ -7,7 +7,7 @@ const { db } = await createCanonicalDatabase();
 const sql = name => readFile(new URL(name, directory), 'utf8');
 try {
   // Simulate a legacy table absent on fresh installations, including broad defaults.
-  await db.exec('CREATE TABLE public.kv_store_49449ec8(key text PRIMARY KEY,value jsonb);');
+  await db.exec('CREATE TABLE IF NOT EXISTS public.kv_store_49449ec8(key text PRIMARY KEY,value jsonb);');
   await db.exec('GRANT ALL ON public.kv_store_49449ec8 TO anon,authenticated,service_role');
   const privileges = async () => (await db.query(`SELECT
     has_table_privilege('anon','public.kv_store_49449ec8','SELECT') AS anon,

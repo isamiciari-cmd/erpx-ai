@@ -8,6 +8,7 @@ const { uuid_ossp } = await import(new URL('./contrib/uuid_ossp.js', entry));
 const { pgcrypto } = await import(new URL('./contrib/pgcrypto.js', entry));
 const db = new PGlite({ extensions: { 'uuid-ossp': uuid_ossp, pgcrypto } });
 let sequence = 0, count = 0;
+let optionalLegacyBoundaryVerified = false;
 const key = () => '90000000-0000-4000-8000-' + String(++sequence).padStart(12, '0');
 const ids = Object.fromEntries(['company', 'otherCompany', 'admin', 'viewer', 'otherAdmin', 'role', 'viewerRole', 'otherRole', 'product', 'otherProduct', 'customer', 'supplier', 'invoice', 'corruptInvoice', 'manualInvoice', 'saleOrder', 'purchaseOrder', 'journal', 'account', 'otherAccount'].map(name => [name, key()]));
 async function one(sql, args = []) { return (await db.query(sql, args)).rows[0]; }
@@ -28,8 +29,14 @@ try {
     GRANT EXECUTE ON FUNCTION auth.uid() TO authenticated,anon,service_role;
     ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO authenticated,anon,service_role;`);
   const migrations = new URL('../../supabase/migrations/', import.meta.url);
-  for (const file of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort())
+  for (const file of (await readdir(migrations)).filter(name => name.endsWith('.sql')).sort()) {
+    if (file === '20261205009000_environment_parity_identity.sql') {
+      assert.equal((await one("SELECT to_regclass('public.tenants') AS table_name")).table_name, null);
+      assert.equal(Number((await one("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='roles' AND column_name='status'")).count), 0);
+      optionalLegacyBoundaryVerified = true;
+    }
     await db.exec(await readFile(new URL(file, migrations), 'utf8'));
+  }
   await db.exec(`
     INSERT INTO public.companies(id,name) VALUES('${ids.company}','Company A'),('${ids.otherCompany}','Company B');
     INSERT INTO auth.users(id,email,email_confirmed_at) VALUES('${ids.admin}','admin@a.test',now()),('${ids.viewer}','viewer@a.test',now()),('${ids.otherAdmin}','admin@b.test',now());
@@ -89,9 +96,10 @@ try {
       await assert.rejects(db.query('SELECT id FROM public.printed_documents'), /permission denied/);
     });
   });
-  await test('canonical install needs neither tenants nor roles.status for active helpers', async () => {
-    assert.equal((await one("SELECT to_regclass('public.tenants') AS table_name")).table_name, null);
-    assert.equal(Number((await one("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='roles' AND column_name='status'")).count), 0);
+  await test('legacy optional schema boundary and recovered identity bridge preserve active helpers', async () => {
+    assert.equal(optionalLegacyBoundaryVerified, true);
+    assert.equal((await one("SELECT to_regclass('public.tenants') AS table_name")).table_name, 'tenants');
+    assert.equal(Number((await one("SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND table_name='roles' AND column_name='status'")).count), 1);
     await admin(async () => {
       assert.equal((await one('SELECT public.get_user_company_id() AS company')).company, ids.company);
       assert.equal((await one("SELECT public.user_has_permission('finance') AS allowed")).allowed, true);
@@ -124,7 +132,7 @@ try {
     await db.query("UPDATE public.companies SET status='active' WHERE id=$1", [ids.company]);
   });
   await test('an optional inactive role status revokes both helper and business access', async () => {
-    await db.exec("ALTER TABLE public.roles ADD COLUMN status text DEFAULT 'active'");
+    await db.exec("ALTER TABLE public.roles ADD COLUMN IF NOT EXISTS status text DEFAULT 'active'");
     await db.query("UPDATE public.roles SET status='inactive' WHERE id=$1", [ids.role]);
     await admin(async () => {
       assert.equal((await one('SELECT public.get_user_company_id() AS company')).company, null);
