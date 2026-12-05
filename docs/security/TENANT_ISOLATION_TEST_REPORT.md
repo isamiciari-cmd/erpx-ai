@@ -42,7 +42,41 @@ It uses real GoTrue signup/password/refresh/logout sessions, never generated
 JWTs. It waits for actual issued-token expiry plus a 35-second clock-skew margin.
 Roles, tenant access, private Storage bytes/SHA-256, signed URLs and Edge
 rejections are measured against that stack. Keys/tokens/passwords stay in RAM.
-Its four offline guard tests pass, but preparation is **not actual acceptance**.
+Its six offline guard tests pass, but preparation is **not actual acceptance**.
 Only a passed local-auth-storage-edge-report.json can establish those results.
 Financial AI write-tool authorization requires the separate existing tool
 boundary tests; a provider-unconfigured HTTP 503 alone does not prove that gate.
+
+### Actual local services completed (2026-12-05)
+
+The isolated integrated stack passed **10/10 actual-service groups**, with
+**17 real GoTrue sessions**, at 19:17:39 UTC. These establish signup/login,
+refresh rotation, logout refresh revocation, expired issued-token rejection,
+existing-session demotion, forged Auth metadata denial, own-company reads and
+foreign-company/branch REST/RPC denial. The token expired at 19:17:04 UTC; after
+the 35-second PostgREST skew margin the observed responses were **REST 401** and
+**Auth 403 bad_jwt**, matching the installed Auth v2.199.0 error contract.
+No manually signed JWT was used in this runner. Numeric `code:403` cannot mask
+the separate `error_code:bad_jwt`; an offline regression checks both supported
+response envelopes and rejects a success or unrelated error.
+
+Actual private Storage upload, metadata listing, download byte SHA-256, signed
+URL bytes, read-only download, owned deletion, anonymous denial and valid
+foreign-company/branch object denials passed. A retained synthetic object is
+reserved for the full backup/restore drill; no hosted Storage objects were read.
+Actual local Edge HTTP checks reject unauthenticated/unowned/inactive users,
+inactive branches and foreign invoices. External provider calls remain **zero**.
+
+The existing AI tool dispatcher additionally passed **137 native assertions**
+with real Auth/REST dependencies: primary-role authorization, own invoice reads,
+foreign invoice hiding, cashier limitations and financial write-tool rejection.
+The before/after journal count is unchanged. Thus financial tool denial is
+tested independently of an unavailable provider response. The safe evidence is
+`.tmp/infrastructure/local-auth-storage-edge-report.json` in the integrated
+worktree; its result is `passed:true`, with no passwords, keys or raw rows.
+
+The recovery application's separate runner has five offline target/ownership
+guards and will require exact DR container workdir/project/network, loopback
+57321/57322 and the restored private marker before a login. Real restored login
+and positive private Storage byte/signed URL proof remain pending its actual
+execution after the root-controlled database/Storage restore.

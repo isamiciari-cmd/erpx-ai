@@ -30,10 +30,14 @@ jobs:
       - run: node database/tests/security-parity.mjs
       - run: node database/tests/phase1-release-boundaries.mjs
       - run: node database/tests/environment-parity.mjs
+      - run: node database/tests/environment-parity-security.mjs
+      - run: node --test scripts/local-supabase-acceptance.test.mjs
+      - run: node --test scripts/local-recovery-acceptance.test.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/ai/index.ts supabase/functions/zatca/index.ts supabase/functions/manage-users/index.ts
+      - run: deno check scripts/local-ai-tool-authorization.ts
       - run: pnpm exec playwright install --with-deps chromium
       - run: node scripts/security-smoke.mjs
       - run: node scripts/redesign-acceptance.mjs --quick

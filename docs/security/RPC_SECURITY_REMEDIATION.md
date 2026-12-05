@@ -54,3 +54,11 @@ requires the invoice to belong to that branch unless the trusted profile is
 companywide. This checkpoint adds no AI posting or payment approval tool and
 invokes no external provider. Native service proof remains gated on the local
 synthetic marker and actual Auth/Storage/Edge execution report.
+
+That native service gate passed on 2026-12-05 at 19:17:39 UTC: 10 groups,
+17 actual GoTrue sessions, and 137 existing AI tool assertions using real local
+Auth/REST. Cross-company/branch REST and invoice RPC denials, pre-replay scope,
+demotion and inactive role/branch checks passed. Unsupported posting/approval/
+payment AI tools were denied without changing journal counts. No provider
+transport, hosted operation or production privilege change occurred. This is
+bounded local evidence; it does not establish hosted parity or certification.
