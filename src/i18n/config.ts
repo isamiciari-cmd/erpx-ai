@@ -8,6 +8,7 @@ import { operationsResources } from './operations';
 import { financeResources } from './finance';
 import { administrationResources } from './administration';
 import { finalReviewArabic } from './finalReview';
+import { financialWorkflowResources } from './financialWorkflows';
 
 const applyLanguage = (language: string) => {
   const ar = language.startsWith('ar');
@@ -28,6 +29,7 @@ i18n
         workspace: workspaceResources.en,
         operations: operationsResources.en,
         finance: financeResources.en,
+        financialWorkflows: financialWorkflowResources.en,
         administration: administrationResources.en,
         finalReview: {},
       },
@@ -36,6 +38,7 @@ i18n
         workspace: workspaceResources.ar,
         operations: operationsResources.ar,
         finance: financeResources.ar,
+        financialWorkflows: financialWorkflowResources.ar,
         administration: administrationResources.ar,
         finalReview: finalReviewArabic,
       },
