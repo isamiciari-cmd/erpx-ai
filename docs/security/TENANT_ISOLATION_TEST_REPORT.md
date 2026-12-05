@@ -13,3 +13,36 @@
 The new boundary test is [phase1-release-boundaries.mjs](../../database/tests/phase1-release-boundaries.mjs). Use [the execution report](../qa/PHASE_1AB_TEST_REPORT.md) for the exact command environment. Authentication hardening and RPC dispositions are tracked in the [RPC review](RPC_SECURITY_REMEDIATION.md).
 
 Phase 1B.1 added direct HTTP probes through real PostgREST and PostgreSQL for `product_categories` and `leave_types`. Owner, admin, accountant, branch manager, cashier, inventory staff, viewer and basic-member fixtures each have a distinct synthetic JWT in each company. In all 16 sessions, own-company reads succeeded and foreign read/update/delete affected no rows or were denied. Foreign inserts were rejected, and anonymous and expired credentials received HTTP 401. This fixture verifies row scoping with representative labels, while feature-level role permissions and actual demotion are covered by the separate SQL suite. GoTrue signup/refresh, Storage, Edge authorization, complete role/branch behavior and direct HTTP coverage of the other tables remain open. [Execution record](../qa/PHASE_1B1_ACCEPTANCE_REPORT.md)
+
+
+## Sprint 2B isolated checkpoint
+
+No hosted queries or writes were executed in this sprint. Canonical identity
+recovery retains `auth.users.id = users.id`; primary role and active company /
+tenant / role state remain server-side authority. Recovered membership tables
+are read only to clients. Stale secondary `user_roles` links do not elevate the
+canonical primary role. Metadata on an Auth user is not a company membership.
+
+New `environment-parity-security.mjs` passes **16 PGlite SQL contract checks**:
+self-only role/permission RPCs; active/inactive tenant and role; immediate
+primary-role demotion; client role/membership and KV denial; exact Storage path
+ownership, company and branch; read-only Storage writes; invoice/line branch
+RLS; immutable branch; invoice/receipt authorization before replay; and the
+companywide profile exception. Its `storage` schema is an explicit contract
+fixture, not the actual Storage service. All historical **65** database checks
+remain passing. `phase1-release-boundaries.mjs` verified 52/52 RLS relations
+before the additional branch policy file, preserving its stock and replay drill.
+
+`scripts/local-supabase-acceptance.mjs` is a separate **actual-service** runner.
+Default/`--plan` is offline. `--run --config <local-runtime.private.json>` pins
+API 127.0.0.1:56321, DB 127.0.0.1:56322 and project
+`erpx-ai-sprint2b-20261205`; it requires the exact Docker DB container and
+`private.erpx_local_environment` synthetic-only marker before any fixture write.
+It uses real GoTrue signup/password/refresh/logout sessions, never generated
+JWTs. It waits for actual issued-token expiry plus a 35-second clock-skew margin.
+Roles, tenant access, private Storage bytes/SHA-256, signed URLs and Edge
+rejections are measured against that stack. Keys/tokens/passwords stay in RAM.
+Its four offline guard tests pass, but preparation is **not actual acceptance**.
+Only a passed local-auth-storage-edge-report.json can establish those results.
+Financial AI write-tool authorization requires the separate existing tool
+boundary tests; a provider-unconfigured HTTP 503 alone does not prove that gate.

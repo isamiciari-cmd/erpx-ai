@@ -11,7 +11,7 @@ Deno.serve(async (request: Request) => {
     const body = await readBody(request);
     if (typeof body.invoiceId !== 'string' || !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(body.invoiceId)) throw new HttpError(400, 'A valid invoice ID is required.');
     const { data: invoice, error } = await db.from('invoices').select('*').eq('id', body.invoiceId).eq('company_id', profile.company_id).single();
-    if (error || !invoice) throw new HttpError(404, 'Invoice not found in your company.');
+    if (error || !invoice || (profile.branch_id && invoice.branch_id !== profile.branch_id)) throw new HttpError(404, 'Invoice not found in your authorized scope.');
     if (body.action === 'download_cleared') {
       if (invoice.clearance_status !== 'cleared' || invoice.invoice_subtype !== '01' || !invoice.uuid ||
           !['simulation', 'core'].includes(invoice.zatca_environment)) throw new HttpError(409, 'Cleared XML is not available.');

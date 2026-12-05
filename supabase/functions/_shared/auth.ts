@@ -21,13 +21,19 @@ export async function authenticate(request: Request, allowedRoles: string[]) {
   const db = createClient(url, key, { global: { headers: { Authorization: authorization } }, auth: { persistSession: false } });
   const { data: { user }, error } = await db.auth.getUser(authorization.slice(7));
   if (error || !user) throw new HttpError(401, 'Session expired. Please sign in again.');
-  const { data: profile, error: profileError } = await db.from('users').select('id,company_id,branch_id,status,role:roles(name,company_id)').eq('id', user.id).single();
+  const { data: profile, error: profileError } = await db.from('users').select('id,company_id,branch_id,status,role:roles(name,company_id,status)').eq('id', user.id).single();
   if (profileError || !profile || profile.status !== 'active') throw new HttpError(403, 'An active company membership is required.');
   const roleRow = Array.isArray(profile.role) ? profile.role[0] : profile.role;
-  const trustedRole = roleRow as { name?: string; company_id?: string | null } | null;
+  const trustedRole = roleRow as { name?: string; company_id?: string | null; status?: string | null } | null;
   if (trustedRole?.company_id && trustedRole.company_id !== profile.company_id) throw new HttpError(403, 'Invalid company role.');
+  if (!trustedRole || (trustedRole.status != null && trustedRole.status !== 'active')) throw new HttpError(403, 'An active role is required.');
   const { data: company, error: companyError } = await db.from('companies').select('status').eq('id', profile.company_id).single();
   if (companyError || company?.status !== 'active') throw new HttpError(403, 'Company is not active.');
+  if (profile.branch_id) {
+    const { data: branch, error: branchError } = await db.from('branches').select('id,status')
+      .eq('id',profile.branch_id).eq('company_id',profile.company_id).single();
+    if (branchError || branch?.status !== 'active') throw new HttpError(403, 'An active assigned branch is required.');
+  }
   const role = trustedRole?.name;
   if (!role || !allowedRoles.includes(role)) throw new HttpError(403, 'Your role cannot use this integration.');
   return { db, user, profile, role };

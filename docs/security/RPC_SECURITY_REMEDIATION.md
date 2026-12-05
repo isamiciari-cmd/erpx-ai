@@ -27,3 +27,30 @@ The hosted paths were empty for the canonical/legacy checkout, shift close, comp
 The hosted Auth metadata confirms leaked-password protection is disabled and anonymous sign-ins are disabled. The organization plan lookup returned HTTP 403, so plan entitlement was not verified. Supabase documents leaked-password protection on **Pro or above**. Obtain owner approval for plan/billing and Auth configuration changes, then verify reset, invite and signup behavior in isolated staging. [Supabase password security](https://supabase.com/docs/guides/auth/password-security)
 
 Phase 1B.1 refreshed the read-only Advisor report and found the same 17 warnings. All 17 are owned by `postgres`. The explicit paths and effective EXECUTE matrix above still apply. Branch-sensitive authorization principally concerns checkout, shift closing and cashier integration quota. Stock and financial commands enforce their own company/module and document checks. Verify additional branch-specific product requirements independently before broadening access. The risk of changing a definer function includes removing otherwise prohibited underlying table access or bypassing a serialized operation. The tested legacy exception-only overload remains the sole candidate to remove from the count. [Auth review](AUTH_SECURITY_REVIEW.md) · [Phase 1B.1 tests](../qa/PHASE_1B1_ACCEPTANCE_REPORT.md)
+
+
+## Sprint 2B local canonical hardening
+
+09000 adds self-only canonical `get_user_roles(uuid)` and
+`get_user_permissions(uuid)` while retaining the primary-role authority. The
+permission join uses the verified role ID, not a role name shared by other
+companies. Client EXECUTE is denied for the new identity mirror triggers;
+client writes to membership/grant tables are revoked. An inactive tenant or
+role fails the shared company gate immediately. No hosted helper body or ACL
+was overwritten.
+
+09020 protects both direct REST and SECURITY DEFINER replay paths for invoices,
+sales and payments. `erpx_private.assert_invoice_scope` locks the invoice and
+checks the real active company/branch before the existing issuance/receipt
+implementation proceeds or returns an idempotent result. It has no client
+EXECUTE grant. RLS-only scope helpers have the authenticated EXECUTE necessary
+for policies, with `erpx_private` excluded from exposed schemas. Existing
+business permissions and financial transaction engines are preserved; no
+untrusted request JSON or Auth user metadata supplies a role or company.
+
+Edge `_shared/auth.ts` now checks the assigned role's active status and validates
+an assigned branch in its real company before any integration action. ZATCA
+requires the invoice to belong to that branch unless the trusted profile is
+companywide. This checkpoint adds no AI posting or payment approval tool and
+invokes no external provider. Native service proof remains gated on the local
+synthetic marker and actual Auth/Storage/Edge execution report.

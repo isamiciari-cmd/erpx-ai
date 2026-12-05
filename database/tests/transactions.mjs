@@ -168,7 +168,7 @@ try {
     });
   });
   await test('invoice issuing posts receivables once and checks finance and tenant access',async () => {
-    await user(ids.otherUser,() => assert.rejects(one('SELECT public.issue_invoice($1)',[draftId]),/Finance permission/));
+    await user(ids.otherUser,() => assert.rejects(one('SELECT public.issue_invoice($1)',[draftId]),{code:'42501'}));
     const first=await user(ids.admin,() => one('SELECT public.issue_invoice($1) AS result',[draftId]));
     assert.equal(first.result.status,'issued'); assert.equal(first.result.total_amount,115);
     await user(ids.admin,() => one('SELECT public.issue_invoice($1)',[draftId]));
