@@ -30,6 +30,9 @@ jobs:
       - run: node database/tests/security-parity.mjs
       - run: node database/tests/phase1-release-boundaries.mjs
       - run: node database/tests/financial-sprint1.mjs
+      - run: node database/tests/financial-sprint-two-b.mjs
+      - run: node database/tests/financial-opening-schedules.mjs
+      - run: node database/tests/financial-historical-cutoffs.mjs
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
