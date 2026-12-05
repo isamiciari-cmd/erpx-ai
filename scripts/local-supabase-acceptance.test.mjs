@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { main, validateRuntime, verifyLocalMarker, validateOwnedContainers, localOnlyFetch, assertExpiredAuthRejection, PROJECT, ORIGIN } from './local-supabase-acceptance.mjs';
+import { main, validateRuntime, verifyLocalMarker, validateOwnedContainers, localOnlyFetch, authErrorCode, assertExpiredAuthRejection, PROJECT, ORIGIN } from './local-supabase-acceptance.mjs';
 const valid = () => ({ projectId: PROJECT, apiUrl: ORIGIN, databaseUrl: 'postgresql://postgres:synthetic@127.0.0.1:56322/postgres', anonKey: 'local-anon-synthetic-placeholder-not-a-real-key', serviceRoleKey: 'local-service-synthetic-placeholder-not-a-real-key' });
 test('accepts only pinned local API, database and project identity', () => {
   assert.equal(validateRuntime(valid()).projectId, PROJECT);
@@ -28,4 +28,8 @@ test('refuses external, alternate-port and credential-bearing HTTP targets befor
 test('expired Auth tokens require the documented forbidden bad_jwt rejection, never a success or generic failure', () => {
   assert.doesNotThrow(() => assertExpiredAuthRejection(403, 'bad_jwt'));
   for (const [status, code] of [[200, 'bad_jwt'], [401, 'bad_jwt'], [403, 'user_banned'], [500, 'bad_jwt'], [403, undefined]]) assert.throws(() => assertExpiredAuthRejection(status, code));
+});
+test('GoTrue numeric HTTP code cannot shadow the string error_code in an actual rejection envelope', () => {
+  for (const envelope of [{ code: 403, error_code: 'bad_jwt', msg: 'intentionally not retained' }, { code: 'bad_jwt', message: 'intentionally not retained' }]) assertExpiredAuthRejection(403, authErrorCode(envelope));
+  assert.throws(() => assertExpiredAuthRejection(403, authErrorCode({ code: 403 })));
 });

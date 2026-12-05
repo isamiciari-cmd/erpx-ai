@@ -34,10 +34,16 @@ jobs:
       - run: node database/tests/financial-sprint-two-b.mjs
       - run: node database/tests/financial-opening-schedules.mjs
       - run: node database/tests/financial-historical-cutoffs.mjs
+      - run: node database/tests/environment-parity-security.mjs
+      - run: node --test scripts/local-supabase-acceptance.test.mjs
+      - run: node --test scripts/local-recovery-acceptance.test.mjs
+      - run: node --test scripts/local-financial-acceptance.test.mjs
+      - run: python scripts/local/test_disaster_recovery.py
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
       - run: deno check supabase/functions/ai/index.ts supabase/functions/zatca/index.ts supabase/functions/manage-users/index.ts
+      - run: deno check scripts/local-ai-tool-authorization.ts
       - run: pnpm exec playwright install --with-deps chromium
       - run: node scripts/security-smoke.mjs
       - run: node scripts/redesign-acceptance.mjs --quick

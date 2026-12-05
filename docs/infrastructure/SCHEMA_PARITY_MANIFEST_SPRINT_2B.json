@@ -32,6 +32,15 @@
     "canonical_custom_routines": 28,
     "observed_custom_routines": 33
   },
+  "native_pg17_checkpoint": {
+    "engine": "PostgreSQL 17.12 local versus frozen hosted PostgreSQL 17.11",
+    "local_migration_count": 33,
+    "hosted_access_performed": false,
+    "before": { "schema_differences": 434, "grant_differences": 388, "canonical_relations": 46, "observed_relations": 53, "canonical_custom_routines": 36, "observed_custom_routines": 33 },
+    "after": { "schema_differences": 492, "grant_differences": 541, "canonical_relations": 71, "observed_relations": 53, "canonical_custom_routines": 68, "observed_custom_routines": 33 },
+    "evidence": [".tmp/infrastructure/native-catalog-before.json", ".tmp/infrastructure/native-catalog-after-33.json", ".tmp/infrastructure/native-parity-before.json", ".tmp/infrastructure/native-parity-after-33.json"],
+    "disposition": "Seven identity/KV relations recovered; financial_periods was already in native baseline, with 18 more intentional financial-engine relations added. Six unused hosted legacy relations remain absent and five original canonical-only relations remain. Raw metadata differences are not zero or proof of semantic incompatibility. This checkpoint must not be relabeled as a later migration count."
+  },
   "totals": {
     "structural": {
       "A": 0,

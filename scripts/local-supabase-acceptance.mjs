@@ -68,6 +68,9 @@ const claims = token => { try { return JSON.parse(Buffer.from(token.split('.')[1
 // GoTrue v2.199.0 parseJWTClaims rejects failed standard-claims validation
 // with NewForbiddenError(ErrorCodeBadJWT), rather than PostgREST's HTTP 401.
 // https://github.com/supabase/auth/blob/v2.199.0/internal/api/auth.go#L99-L125
+export function authErrorCode(envelope) {
+  return typeof envelope?.error_code === 'string' ? envelope.error_code : envelope?.code;
+}
 export function assertExpiredAuthRejection(status, code) {
   ensure(status === 403 && code === 'bad_jwt', 'expired_real_auth_identity_not_denied');
 }
@@ -269,7 +272,7 @@ export async function runAcceptance(config) {
       const rejection = await user.json().catch(() => null);
       // GoTrue's HTTPError has a numeric `code` (403) plus `error_code`;
       // newer response envelopes can use a string `code`. Never confuse them.
-      const code = typeof rejection?.error_code === 'string' ? rejection.error_code : rejection?.code;
+      const code = authErrorCode(rejection);
       if (typeof code === 'string' && /^[a-z_]{1,64}$/.test(code)) report.expiry.authErrorCode = code;
       assertExpiredAuthRejection(user.status, code);
       report.expiry.realIssuedTokenDenied = true;

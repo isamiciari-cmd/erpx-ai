@@ -140,8 +140,8 @@ The original database suites still pass: transactions 24, business workflows 9,
 role security 15, security parity 17 (**65**). Environment parity replay and the
 release-boundary archive test also passed, with **52/52** RLS tables and a
 2.04-second synthetic restore (10 units, one movement, one balanced journal).
-The new security contract suite passed **12** checks; its platform-shaped Storage
-SQL fixture does not claim real object API or GoTrue evidence. Four offline
+The new security contract suite passed **16** checks; its platform-shaped Storage
+SQL fixture does not claim real object API or GoTrue evidence. Six offline
 harness guard tests pass. The actual runtime report, when run against the
 verified local marker, is `.tmp/infrastructure/local-auth-storage-edge-report.json`.
 Until that report exists and passes, actual Auth/Storage/Edge acceptance remains
@@ -174,3 +174,65 @@ companywide versus assigned-branch behavior. All **65** historical database
 checks pass after this change. One old test now asserts SQLSTATE `42501` instead
 of the previous permission-error wording because the earlier branch entry guard
 correctly denies the same foreign-company request. No denial test was removed.
+
+### Native PostgreSQL 17 and actual-service evidence
+
+The integrated Docker stack is PostgreSQL **17.12**, compared offline to the
+same frozen PostgreSQL **17.11** hosted catalog. Read-only native captures are
+kept separate from the PGlite/PostgreSQL 18 comparison above:
+
+| Dimension | Native baseline | Integrated after 33 migrations |
+|---|---:|---:|
+| Public relations | 46 | 71 |
+| Frozen hosted relations | 53 | 53 |
+| Structural differences, raw | 434 | 492 |
+| Grant differences, raw | 388 | 541 |
+| Custom public routines | 36 | 68 |
+
+The native baseline already includes `financial_periods`, explaining its 46
+versus the branch-only 45 tables. Seven recovered identity/KV tables and 18
+additional financial-engine relations account for the integrated increase.
+The final financial engine has 19 local-only relations including the existing
+`financial_periods`; these are intentional new capabilities, not objects to
+delete to make a metadata counter zero. The six legacy hosted-only relations
+listed above remain intentionally absent; the five prior canonical-only
+relations remain. Raw grant and structural differences are **not zero**, and
+changed function hashes are not a claim of semantic equivalence. Evidence:
+`.tmp/infrastructure/native-catalog-before.json`,
+`native-catalog-after-33.json`, `native-parity-before.json`, and
+`native-parity-after-33.json` in the isolated integrated target. A later migration
+requires its own final capture; these numbers explicitly describe migration 33.
+
+Actual GoTrue/REST/Storage/Edge acceptance **passed 10/10 groups** on
+2026-12-05, 19:15:27.957–19:17:39.045 UTC. The runner used **17 actual Auth
+sessions**, actual signup/password login/refresh/logout, primary-role demotion,
+forged metadata denial, company and branch isolation, and private Storage
+upload/download/SHA-256/signed URL/deletion. It required exact owned DB/API
+Docker labels, network, loopback bindings and the private synthetic marker.
+No JWT was minted by the test. The actual issued token expired at 19:17:04 UTC;
+at 19:17:39 UTC PostgREST returned **401**, and GoTrue returned **403 bad_jwt**.
+The latter is the explicit behavior of the installed `gotrue:v2.199.0`, whose
+JWT parser has no extra leeway option and maps failed claims verification to a
+forbidden response. The test requires this exact error, never a successful
+identity response. [GoTrue verification source](https://github.com/supabase/auth/blob/v2.199.0/internal/api/auth.go#L99-L125)
+
+Native existing AI tool authorization also passed **137 assertions** using
+those real Auth identities and actual local database reads: invoice tools hide
+foreign company/branch data, cashier tools remain limited, unsupported financial
+write tools are rejected, and journal counts remain unchanged. This is separate
+from the provider-unconfigured Edge response. Edge HTTP checks also cover
+anonymous/unowned/inactive-role/inactive-branch and ZATCA invoice scope denial.
+No AI provider or ZATCA transport was invoked. The safe result is
+`.tmp/infrastructure/local-auth-storage-edge-report.json`; it contains counts,
+statuses and timestamps, never tokens, passwords or raw provider payloads.
+
+Recovery application proof is a separate gate. The prepared
+`scripts/local-recovery-acceptance.mjs --prepare-storage --config
+.tmp/infrastructure/local-runtime.private.json` requires passed financial
+acceptance and uploads one static nonsecret private document with the sealed
+financial actor's real session before backup. After root restores the owned DR
+stack, `--run --config .tmp/infrastructure/recovery/local-runtime.private.json`
+is restricted to API 57321 and verifies original password logins and real Auth
+Storage bytes/signed URL/isolation. Its **five offline guard tests pass**;
+preparation alone does not establish a successful restore. Neither mode starts,
+stops or restores a service. Original hosted data and production remain untouched.
