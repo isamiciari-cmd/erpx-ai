@@ -133,7 +133,9 @@ test(
     );
     assert.equal(JSON.parse(seen.options.input).payload.password, password);
     assert.match(seen.args.at(-1), /ProtectedData\]::Protect/);
-    assert.match(seen.args.at(-1), /SetAccessRuleProtection\(\$true,\$false\)/);
+  assert.match(seen.args.at(-1), /icacls\.exe/);
+  assert.match(seen.args.at(-1), /\/inheritance:r/);
+  assert.match(seen.args.at(-1), /\[IO.File\]::Replace/);
     assert.match(seen.args.at(-1), /S-1-5-18/);
     const payload = {
       projectId: PROJECT,
