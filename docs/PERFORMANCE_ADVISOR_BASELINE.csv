@@ -1,0 +1,225 @@
+level,rule,key,schema,table,role,operation,disposition,evidence_or_reason
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_business_record_events_business_record_events_actor_id_fkey,public,business_record_events,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_business_record_events_business_record_events_record_id_fkey,public,business_record_events,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_business_records_business_records_created_by_fkey,public,business_records,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_chart_of_accounts_chart_of_accounts_parent_account_id_fkey,public,chart_of_accounts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_company_setting_events_company_setting_events_actor_id_fkey,public,company_setting_events,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_company_setting_events_company_setting_events_company_id_fkey,public,company_setting_events,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_departments_departments_manager_id_fkey,public,departments,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_departments_departments_parent_department_id_fkey,public,departments,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_employees_employees_department_id_fkey,public,employees,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_employees_employees_user_id_fkey,public,employees,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_expenses_expenses_approved_by_fkey,public,expenses,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_expenses_expenses_branch_id_fkey,public,expenses,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_expenses_expenses_created_by_fkey,public,expenses,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_goods_receipt_items_goods_receipt_items_product_id_fkey,public,goods_receipt_items,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_goods_receipts_goods_receipts_branch_id_fkey,public,goods_receipts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_goods_receipts_goods_receipts_created_by_fkey,public,goods_receipts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_goods_receipts_goods_receipts_supplier_id_fkey,public,goods_receipts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_goods_receipts_goods_receipts_warehouse_id_fkey,public,goods_receipts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_integration_usage_integration_usage_company_id_fkey,public,integration_usage,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_inventory_movements_inventory_movements_created_by_fkey,public,inventory_movements,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_inventory_movements_inventory_movements_from_warehouse_id_fkey,public,inventory_movements,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_inventory_movements_inventory_movements_performed_by_fkey,public,inventory_movements,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_inventory_movements_inventory_movements_to_warehouse_id_fkey,public,inventory_movements,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_inventory_movements_inventory_movements_warehouse_id_fkey,public,inventory_movements,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_invoice_lines_invoice_lines_product_id_fkey,public,invoice_lines,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_invoices_invoices_branch_id_fkey,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_invoices_invoices_created_by_fkey,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_journal_entries_journal_entries_created_by_fkey,public,journal_entries,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_journal_entry_lines_journal_entry_lines_account_id_fkey,public,journal_entry_lines,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_journal_entry_lines_journal_entry_lines_journal_entry_id_fkey,public,journal_entry_lines,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_payments_payments_branch_id_fkey,public,payments,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_payments_payments_created_by_fkey,public,payments,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_payments_payments_sales_order_id_fkey,public,payments,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_payroll_payroll_created_by_fkey,public,payroll,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_payroll_payroll_employee_id_fkey,public,payroll,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_printed_documents_printed_documents_company_id_fkey,public,printed_documents,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_printed_documents_printed_documents_created_by_fkey,public,printed_documents,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_product_categories_product_categories_parent_category_id_fkey,public,product_categories,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_products_products_created_by_fkey,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_products_products_updated_by_fkey,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_purchase_order_lines_purchase_order_lines_product_id_fkey,public,purchase_order_lines,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_purchase_orders_purchase_orders_approved_by_fkey,public,purchase_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_purchase_orders_purchase_orders_branch_id_fkey,public,purchase_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_purchase_orders_purchase_orders_created_by_fkey,public,purchase_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_purchase_orders_purchase_orders_warehouse_id_fkey,public,purchase_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_purchase_request_items_purchase_request_items_product_id_fkey,public,purchase_request_items,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_purchase_requests_purchase_requests_branch_id_fkey,public,purchase_requests,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_purchase_requests_purchase_requests_requested_by_fkey,public,purchase_requests,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_report_exports_report_exports_user_id_fkey,public,report_exports,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_role_permissions_role_permissions_permission_id_fkey,public,role_permissions,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_sales_sales_cashier_id_fkey,public,sales,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_sales_sales_journal_entry_id_fkey,public,sales,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_sales_sales_warehouse_id_fkey,public,sales,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_sales_order_lines_sales_order_lines_product_id_fkey,public,sales_order_lines,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_sales_orders_sales_orders_branch_id_fkey,public,sales_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_sales_orders_sales_orders_created_by_fkey,public,sales_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_shifts_shifts_branch_id_fkey,public,shifts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_user_roles_user_roles_role_id_fkey,public,user_roles,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_user_tenants_user_tenants_tenant_id_fkey,public,user_tenants,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_users_users_branch_id_fkey,public,users,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_warehouses_warehouses_branch_id_fkey,public,warehouses,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_warehouses_warehouses_manager_id_fkey,public,warehouses,,,retained,INFO only; outside warning cleanup scope.
+INFO,unindexed_foreign_keys,unindexed_foreign_keys_public_zatca_submissions_zatca_submissions_company_id_fkey,public,zatca_submissions,,,retained,INFO only; outside warning cleanup scope.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_notifications_Users can view their notifications,public,notifications,public,SELECT,retained,The app notification menu reads invoices; the notifications realtime hook has no verified caller.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_notifications_Users can update their notifications,public,notifications,public,UPDATE,retained,The app notification menu reads invoices; the notifications realtime hook has no verified caller.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_purchase_requests_purchase_requests_company_access,public,purchase_requests,public,ALL,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_purchase_request_items_purchase_request_items_company_access,public,purchase_request_items,public,ALL,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_goods_receipts_goods_receipts_company_access,public,goods_receipts,public,ALL,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_goods_receipt_items_goods_receipt_items_company_access,public,goods_receipt_items,public,ALL,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_inventory_movements_inventory_movements_company_access,public,inventory_movements,public,SELECT,retained,Existing company lookup is already an InitPlan; 5000-row test showed no material benefit and wide client usage remains unconfirmed.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_report_exports_report_exports_company_access,public,report_exports,public,ALL,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_shifts_Cashiers can open own shifts,public,shifts,authenticated,INSERT,retained,Shift writes combine two allowance paths and a restrictive fence; no hosted-equivalent shift workflow and plan test in this batch.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_shifts_Cashiers can update own shifts,public,shifts,authenticated,UPDATE,retained,Shift writes combine two allowance paths and a restrictive fence; no hosted-equivalent shift workflow and plan test in this batch.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_sales_erpx_cashier_held_orders,public,sales,authenticated,ALL,retained,Held-order browser comparison did not establish a repeatable benefit; keep the policy and staged POS change independent.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_shifts_erpx_cashier_shift_scope,public,shifts,authenticated,ALL,retained,Shift writes combine two allowance paths and a restrictive fence; no hosted-equivalent shift workflow and plan test in this batch.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_shifts_erpx_cashier_can_open_shift,public,shifts,authenticated,INSERT,retained,Shift writes combine two allowance paths and a restrictive fence; no hosted-equivalent shift workflow and plan test in this batch.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_invoices_erpx_only_draft_insert,public,invoices,authenticated,INSERT,retained,Only draft INSERT check remains; dashboard SELECT does not evaluate it.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_journal_entries_erpx_only_draft_insert,public,journal_entries,authenticated,INSERT,retained,Only draft INSERT check remains; journal reads do not evaluate it.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_zatca_submissions_zatca_submissions_company_read,public,zatca_submissions,authenticated,SELECT,retained,Point reads by invoice and environment; service-role writes bypass RLS.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_user_roles_erpx_user_roles_read,public,user_roles,authenticated,SELECT,retained,Login role and permission RPCs are SECURITY DEFINER; direct table reads have no confirmed wide login workload.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_profiles_erpx_profiles_self_read,public,profiles,authenticated,SELECT,retained,Self lookup is not a demonstrated wide query in the current login path.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_user_tenants_erpx_user_tenants_read,public,user_tenants,authenticated,SELECT,retained,No high-volume client query was verified.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_printed_documents_printed_document_read,public,printed_documents,authenticated,SELECT,retained,Point reads by document ID and one-row writes.
+WARN,auth_rls_initplan,auth_rls_init_plan_public_printed_documents_printed_document_create,public,printed_documents,authenticated,INSERT,retained,Point reads by document ID and one-row writes.
+INFO,unused_index,unused_index_public_inventory_idx_inventory_product,public,inventory,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_companies_idx_companies_tenant_id,public,companies,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_kv_store_49449ec8_kv_store_49449ec8_key_idx,public,kv_store_49449ec8,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_idx_products_active,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_users_idx_users_company,public,users,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_users_idx_users_email,public,users,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_users_idx_users_role,public,users,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_users_idx_users_status,public,users,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_idx_products_company,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_idx_products_category,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_idx_products_sku,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_suppliers_idx_suppliers_company,public,suppliers,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_sales_orders_idx_sales_orders_company,public,sales_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_sales_orders_idx_sales_orders_customer,public,sales_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_sales_orders_idx_sales_orders_date,public,sales_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_sales_orders_idx_sales_orders_status,public,sales_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_invoices_idx_invoices_company,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_invoices_idx_invoices_customer,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_invoices_idx_invoices_status,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_purchase_orders_idx_po_company,public,purchase_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_purchase_orders_idx_po_supplier,public,purchase_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_purchase_orders_idx_po_date,public,purchase_orders,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_attendance_idx_attendance_employee,public,attendance,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_attendance_idx_attendance_date,public,attendance,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_attendance_idx_attendance_company,public,attendance,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_audit_logs_idx_audit_user,public,audit_logs,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_audit_logs_idx_audit_date,public,audit_logs,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_audit_logs_idx_audit_entity,public,audit_logs,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_notifications_idx_notifications_user,public,notifications,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_notifications_idx_notifications_read,public,notifications,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_purchase_requests_idx_purchase_requests_company_status,public,purchase_requests,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_purchase_requests_idx_purchase_requests_date,public,purchase_requests,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_purchase_request_items_idx_purchase_request_items_request,public,purchase_request_items,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_goods_receipts_idx_goods_receipts_company_status,public,goods_receipts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_goods_receipts_idx_goods_receipts_po,public,goods_receipts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_goods_receipt_items_idx_goods_receipt_items_receipt,public,goods_receipt_items,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_inventory_movements_idx_inventory_movements_product_warehouse,public,inventory_movements,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_report_exports_idx_report_exports_company_date,public,report_exports,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_products_company_active_idx,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_products_company_category_idx,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_products_company_barcode_idx,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_products_company_product_type_idx,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_products_products_company_tracking_method_idx,public,products,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_supplier_items_product_supplier_items_company_idx,public,product_supplier_items,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_supplier_items_product_supplier_items_product_idx,public,product_supplier_items,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_supplier_items_product_supplier_items_supplier_idx,public,product_supplier_items,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_serial_numbers_product_serial_numbers_product_idx,public,product_serial_numbers,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_serial_numbers_product_serial_numbers_warehouse_idx,public,product_serial_numbers,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_serial_numbers_product_serial_numbers_status_idx,public,product_serial_numbers,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_batches_product_batches_product_idx,public,product_batches,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_batches_product_batches_warehouse_idx,public,product_batches,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_product_batches_product_batches_expiry_idx,public,product_batches,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_shifts_idx_shifts_company,public,shifts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_shifts_idx_shifts_cashier,public,shifts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_shifts_idx_shifts_status,public,shifts,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_sales_idx_sales_customer,public,sales,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_sales_idx_sales_invoice,public,sales,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_payments_idx_payments_customer,public,payments,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_payments_idx_payments_date,public,payments,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_invoices_idx_invoices_sales_order,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_invoices_idx_invoices_issue_date,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_invoices_idx_invoices_clearance_status,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+INFO,unused_index,unused_index_public_invoices_idx_invoices_reporting_status,public,invoices,,,retained,INFO only; outside warning cleanup scope.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_attendance_anon_SELECT,public,attendance,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_attendance_authenticated_SELECT,public,attendance,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_attendance_authenticator_SELECT,public,attendance,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_attendance_dashboard_user_SELECT,public,attendance,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_attendance_supabase_privileged_role_SELECT,public,attendance,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_branches_anon_SELECT,public,branches,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_branches_authenticated_SELECT,public,branches,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_branches_authenticator_SELECT,public,branches,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_branches_dashboard_user_SELECT,public,branches,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_branches_supabase_privileged_role_SELECT,public,branches,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_company_logos_authenticated_SELECT,public,company_logos,authenticated,SELECT,retained,Private logo helper needs an independent implication check against the read policy.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_customers_anon_SELECT,public,customers,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_customers_authenticated_SELECT,public,customers,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_customers_authenticator_SELECT,public,customers,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_customers_dashboard_user_SELECT,public,customers,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_customers_supabase_privileged_role_SELECT,public,customers,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_departments_anon_SELECT,public,departments,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_departments_authenticated_SELECT,public,departments,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_departments_authenticator_SELECT,public,departments,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_departments_dashboard_user_SELECT,public,departments,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_departments_supabase_privileged_role_SELECT,public,departments,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_employees_anon_SELECT,public,employees,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_employees_authenticated_SELECT,public,employees,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_employees_authenticator_SELECT,public,employees,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_employees_dashboard_user_SELECT,public,employees,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_employees_supabase_privileged_role_SELECT,public,employees,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_expenses_anon_SELECT,public,expenses,anon,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_expenses_authenticated_SELECT,public,expenses,authenticated,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_expenses_authenticator_SELECT,public,expenses,authenticator,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_expenses_dashboard_user_SELECT,public,expenses,dashboard_user,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_expenses_supabase_privileged_role_SELECT,public,expenses,supabase_privileged_role,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_inventory_anon_SELECT,public,inventory,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_inventory_authenticated_SELECT,public,inventory,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_inventory_authenticator_SELECT,public,inventory,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_inventory_dashboard_user_SELECT,public,inventory,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_inventory_supabase_privileged_role_SELECT,public,inventory,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_invoice_lines_authenticated_SELECT,public,invoice_lines,authenticated,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_journal_entry_lines_authenticated_SELECT,public,journal_entry_lines,authenticated,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_payroll_anon_SELECT,public,payroll,anon,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_payroll_authenticated_SELECT,public,payroll,authenticated,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_payroll_authenticator_SELECT,public,payroll,authenticator,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_payroll_dashboard_user_SELECT,public,payroll,dashboard_user,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_payroll_supabase_privileged_role_SELECT,public,payroll,supabase_privileged_role,SELECT,retained,Legacy table lacks a hosted-equivalent fixture in the canonical schema here.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_product_categories_anon_SELECT,public,product_categories,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_product_categories_authenticated_SELECT,public,product_categories,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_product_categories_authenticator_SELECT,public,product_categories,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_product_categories_dashboard_user_SELECT,public,product_categories,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_product_categories_supabase_privileged_role_SELECT,public,product_categories,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_purchase_order_lines_authenticated_SELECT,public,purchase_order_lines,authenticated,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_purchase_orders_anon_SELECT,public,purchase_orders,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_purchase_orders_authenticated_SELECT,public,purchase_orders,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_purchase_orders_authenticator_SELECT,public,purchase_orders,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_purchase_orders_dashboard_user_SELECT,public,purchase_orders,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_purchase_orders_supabase_privileged_role_SELECT,public,purchase_orders,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_sales_authenticated_SELECT,public,sales,authenticated,SELECT,retained,Held-order browser comparison did not establish a repeatable benefit; keep the policy and staged POS change independent.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_sales_order_lines_authenticated_SELECT,public,sales_order_lines,authenticated,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_sales_orders_anon_SELECT,public,sales_orders,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_sales_orders_authenticated_SELECT,public,sales_orders,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_sales_orders_authenticator_SELECT,public,sales_orders,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_sales_orders_dashboard_user_SELECT,public,sales_orders,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_sales_orders_supabase_privileged_role_SELECT,public,sales_orders,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_shifts_authenticated_INSERT,public,shifts,authenticated,INSERT,retained,Shift writes combine two allowance paths and a restrictive fence; no hosted-equivalent shift workflow and plan test in this batch.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_suppliers_anon_SELECT,public,suppliers,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_suppliers_authenticated_SELECT,public,suppliers,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_suppliers_authenticator_SELECT,public,suppliers,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_suppliers_dashboard_user_SELECT,public,suppliers,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_suppliers_supabase_privileged_role_SELECT,public,suppliers,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_users_anon_SELECT,public,users,anon,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_users_authenticated_SELECT,public,users,authenticated,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_users_authenticator_SELECT,public,users,authenticator,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_users_dashboard_user_SELECT,public,users,dashboard_user,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_users_supabase_privileged_role_SELECT,public,users,supabase_privileged_role,SELECT,retained,Parent-table or legacy policy needs a hosted-equivalent workflow and row matrix before any change.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_warehouses_anon_SELECT,public,warehouses,anon,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_warehouses_authenticated_SELECT,public,warehouses,authenticated,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_warehouses_authenticator_SELECT,public,warehouses,authenticator,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_warehouses_dashboard_user_SELECT,public,warehouses,dashboard_user,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
+WARN,multiple_permissive_policies,multiple_permissive_policies_public_warehouses_supabase_privileged_role_SELECT,public,warehouses,supabase_privileged_role,SELECT,resolved locally,Reviewed restrictive policies and grants preserved; local Splinter and CRUD matrix.
