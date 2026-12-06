@@ -181,7 +181,7 @@ The integrated Docker stack is PostgreSQL **17.12**, compared offline to the
 same frozen PostgreSQL **17.11** hosted catalog. Read-only native captures are
 kept separate from the PGlite/PostgreSQL 18 comparison above:
 
-| Dimension | Native baseline | Integrated after 33 migrations |
+| Dimension | Native baseline | Integrated after 34 migrations |
 |---|---:|---:|
 | Public relations | 46 | 71 |
 | Frozen hosted relations | 53 | 53 |
@@ -199,9 +199,13 @@ listed above remain intentionally absent; the five prior canonical-only
 relations remain. Raw grant and structural differences are **not zero**, and
 changed function hashes are not a claim of semantic equivalence. Evidence:
 `.tmp/infrastructure/native-catalog-before.json`,
-`native-catalog-after-33.json`, `native-parity-before.json`, and
-`native-parity-after-33.json` in the isolated integrated target. A later migration
-requires its own final capture; these numbers explicitly describe migration 33.
+`native-catalog-after-34.json`, `native-parity-before.json`, and
+`native-parity-after-34.json` in the isolated integrated target. The prior
+migration-33 capture remains preserved. Its exact delta to migration 34 is one
+`receivable_aging(uuid,date,uuid)` definition hash, with **zero grant or relation
+changes**. `native-delta-33-34.json` records this distinction; raw aggregate
+comparison counts happen to remain identical at 492/541 and must not obscure
+the changed routine. A later migration requires its own final capture.
 
 Actual GoTrue/REST/Storage/Edge acceptance **passed 10/10 groups** on
 2026-12-05, 19:15:27.957–19:17:39.045 UTC. The runner used **17 actual Auth
@@ -233,6 +237,12 @@ acceptance and uploads one static nonsecret private document with the sealed
 financial actor's real session before backup. After root restores the owned DR
 stack, `--run --config .tmp/infrastructure/recovery/local-runtime.private.json`
 is restricted to API 57321 and verifies original password logins and real Auth
-Storage bytes/signed URL/isolation. Its **five offline guard tests pass**;
+Storage bytes/signed URL/isolation. It also reads the actual financial workspace,
+zero-difference reconciliation and stock, then repeats the original completed
+opening-post request with its **same key and original version**. Independent
+read-only DR SQL must still show bank 10,125 SAR, trial-balance debits/credits
+12,450 SAR each, seven posted journals, quantity 10 and one receipt. The exact
+before/after journal fingerprint and counts must remain unchanged. Its **eight
+offline guard tests pass**;
 preparation alone does not establish a successful restore. Neither mode starts,
 stops or restores a service. Original hosted data and production remain untouched.

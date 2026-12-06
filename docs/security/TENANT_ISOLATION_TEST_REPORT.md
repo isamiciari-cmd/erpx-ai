@@ -75,8 +75,12 @@ tested independently of an unavailable provider response. The safe evidence is
 `.tmp/infrastructure/local-auth-storage-edge-report.json` in the integrated
 worktree; its result is `passed:true`, with no passwords, keys or raw rows.
 
-The recovery application's separate runner has five offline target/ownership
+The recovery application's separate runner has eight offline target/ownership
 guards and will require exact DR container workdir/project/network, loopback
 57321/57322 and the restored private marker before a login. Real restored login
 and positive private Storage byte/signed URL proof remain pending its actual
-execution after the root-controlled database/Storage restore.
+execution after the root-controlled database/Storage restore. The runner also
+requires actual financial workspace/reconciliation/stock reads and replays only
+the original completed opening request (same key/version), with read-only DR
+SQL proving no added journal or stock change. This does not create a new opening
+entry or substitute service-role reads for the positive real Auth Storage path.

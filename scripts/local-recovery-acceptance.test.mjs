@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { main, validateRuntime, validateOwnedContainers, validateStorageProof, scopedFetch, SOURCE, TARGET, MAIN, RECOVERY } from './local-recovery-acceptance.mjs';
+import { main, validateRuntime, validateOwnedContainers, validateStorageProof, validateFinancialEvidence, validateReplayCommand, financialSnapshot, scopedFetch, SOURCE, TARGET, MAIN, RECOVERY } from './local-recovery-acceptance.mjs';
 const runtime = recovery => ({ projectId: recovery ? TARGET : SOURCE, apiUrl: recovery ? RECOVERY : MAIN, databaseUrl: 'postgresql://postgres:synthetic@127.0.0.1:' + (recovery ? '57322' : '56322') + '/postgres', anonKey: 'synthetic-local-anon-placeholder-not-valid-key', serviceRoleKey: 'synthetic-local-service-placeholder-not-valid-key' });
 test('source and recovery runtime ports are distinct, pinned and cannot target hosted services', () => {
   for (const recovery of [false, true]) { assert.equal(validateRuntime(runtime(recovery), recovery).projectId, recovery ? TARGET : SOURCE); assert.throws(() => validateRuntime(runtime(!recovery), recovery)); assert.throws(() => validateRuntime({ ...runtime(recovery), apiUrl: 'https://hosted.supabase.co' }, recovery)); assert.throws(() => validateRuntime({ ...runtime(recovery), databaseUrl: 'postgresql://postgres:synthetic@hosted:57322/postgres' }, recovery)); }
@@ -26,4 +26,24 @@ test('recovery HTTP refuses source, remote, alternate port or URL credentials be
 test('default plan reads no config, password fixture or Docker state and performs no writes',async()=>{
   const logs=[],log=console.log;console.log=value=>logs.push(JSON.parse(value));try{await main([]);}finally{console.log=log;}
   assert.equal(logs[0].mode,'offline_plan');assert.equal(logs[0].configRead,false);assert.equal(logs[0].writesPerformed,false);
+});
+const financialFixture = () => {
+  const id='11111111-1111-4111-8111-111111111111';
+  const ids={companyId:id,openingId:id,invoiceId:id,supplierBillId:id,statementId:id,productId:id,warehouseId:id,bankAccountId:id};
+  return {fixture:{companyId:id,ids:{...ids,accounts:{bank:id}}},report:{passed:true,projectId:SOURCE,ids,preClose:{businessDate:'2026-12-05',postedJournalCount:7,trialBalance:{debit:12450,credit:12450},balances:{bank:10125},inventoryQuantity:10}}};
+};
+test('financial recovery must match sealed original documents and exact accepted exercise totals',()=>{
+  const {fixture,report}=financialFixture();assert.equal(validateFinancialEvidence(report,fixture),report);
+  for(const change of [{passed:false},{projectId:TARGET},{ids:{...report.ids,openingId:'invalid'}},{preClose:{...report.preClose,postedJournalCount:8}}])assert.throws(()=>validateFinancialEvidence({...report,...change},fixture));
+});
+test('only a single original completed opening request can be replayed',()=>{
+  const {report}=financialFixture(),id=report.ids.openingId;
+  const row={request_id:id,record:id,result_id:id,version:3};assert.equal(validateReplayCommand([row],id),row);
+  for(const rows of [[],[row,row],[{...row,version:0}],[{...row,request_id:'invalid'}],[{...row,result_id:'22222222-2222-4222-8222-222222222222'}]])assert.throws(()=>validateReplayCommand(rows,id));
+});
+test('independent financial proof reads only the pinned DR database in a read-only transaction',()=>{
+  const {fixture,report}=financialFixture();let called=0;
+  const result=financialSnapshot(report,fixture,(binary,args,options)=>{called++;assert.equal(binary,'docker');assert.equal(args[2],'supabase_db_'+TARGET);assert.match(options.input,/BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY/);assert.equal(/\b(?:INSERT|UPDATE|DELETE|CALL)\b/.test(options.input),false);return '{"bank":10125}';});
+  assert.equal(result.bank,10125);assert.equal(called,1);
+  assert.throws(()=>financialSnapshot({...report,ids:{...report.ids,openingId:"x';DELETE"}},fixture,()=>{throw new Error('must not execute');}));
 });
