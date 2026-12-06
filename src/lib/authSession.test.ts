@@ -31,6 +31,7 @@ function fixture(
     company?: unknown;
     branch?: unknown;
     metadataError?: 'denied' | 'throws';
+    roleGate?: Promise<void>;
   } = {},
 ) {
   const queries: { table: string; select: string; filters: [string, unknown][] }[] = [];
@@ -48,6 +49,7 @@ function fixture(
           return query;
         },
         maybeSingle: async () => {
+          if (table === 'roles') await options.roleGate;
           if (['companies', 'branches'].includes(table) && options.metadataError) {
             if (options.metadataError === 'throws') throw new Error('Metadata transport failed');
             return { data: null, error: { message: 'permission denied' } };
@@ -158,6 +160,19 @@ describe('server-owned access snapshots', () => {
         ['company_id', profile.company_id],
       ],
     });
+  });
+  it('loads display metadata while authorization is pending without releasing the snapshot', async () => {
+    let release!: () => void;
+    const roleGate = new Promise<void>((resolve) => { release = resolve; });
+    const { client, queries } = fixture({ roleGate, profile: { ...profile, branch_id: branch.id } });
+    let completed = false;
+    const pending = readAccessSnapshot(client, profile.id).then(() => { completed = true; });
+    await Promise.resolve();
+    expect(queries.map(({ table }) => table)).toEqual(['users', 'roles', 'companies', 'branches']);
+    expect(completed).toBe(false);
+    release();
+    await pending;
+    expect(completed).toBe(true);
   });
   it('does not query or invent a branch for an unassigned user', async () => {
     const { client, queries } = fixture();
