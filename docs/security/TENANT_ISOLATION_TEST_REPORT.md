@@ -75,12 +75,22 @@ tested independently of an unavailable provider response. The safe evidence is
 `.tmp/infrastructure/local-auth-storage-edge-report.json` in the integrated
 worktree; its result is `passed:true`, with no passwords, keys or raw rows.
 
-The recovery application's separate runner has eight offline target/ownership
-guards and will require exact DR container workdir/project/network, loopback
-57321/57322 and the restored private marker before a login. Real restored login
-and positive private Storage byte/signed URL proof remain pending its actual
-execution after the root-controlled database/Storage restore. The runner also
-requires actual financial workspace/reconciliation/stock reads and replays only
-the original completed opening request (same key/version), with read-only DR
-SQL proving no added journal or stock change. This does not create a new opening
-entry or substitute service-role reads for the positive real Auth Storage path.
+The recovery application's separate runner has nine offline target/ownership
+and sanitized-diagnostics guards. It requires exact DR container
+workdir/project/network, loopback 57321/57322 and the restored private marker
+before a login. Its actual run **passed 7/7 groups** on 2026-12-06 at 13:44:23 UTC:
+three original real GoTrue password logins, positive real Auth private Storage
+download (**77/77 bytes**, SHA-256 matched), matching signed URL bytes, anonymous
+denial, and denial of download/signature for an independently confirmed existing
+foreign-company object. Positive download uses the original financial actor,
+not service-role access. The service role only confirms existence of the foreign
+fixture before the real actor's denial is tested.
+
+Actual financial workspace/reconciliation/stock reads also passed. The runner
+repeated only the original completed opening request (same key/version), with
+read-only DR SQL proving identical journal hash/counts and stock: bank 10,125 SAR,
+trial balance 12,450 SAR on each side, seven journals, quantity 10. No new opening
+entry was created. The passed application report contains matching company and
+fixture-run IDs and is a prerequisite to the separately controlled annual-close
+harness. Physical recovery and catalog classification remain separate evidence;
+neither alone substitutes for these application checks.

@@ -242,7 +242,31 @@ zero-difference reconciliation and stock, then repeats the original completed
 opening-post request with its **same key and original version**. Independent
 read-only DR SQL must still show bank 10,125 SAR, trial-balance debits/credits
 12,450 SAR each, seven posted journals, quantity 10 and one receipt. The exact
-before/after journal fingerprint and counts must remain unchanged. Its **eight
-offline guard tests pass**;
+before/after journal fingerprint and counts must remain unchanged. Its **nine
+offline guard tests pass**, including sanitized Storage failure diagnostics;
 preparation alone does not establish a successful restore. Neither mode starts,
 stops or restores a service. Original hosted data and production remain untouched.
+
+The actual DR application run **passed all seven groups** on 2026-12-06,
+13:44:21.658–13:44:23.386 UTC, after the root-controlled full restore and service
+health checks. All three original sealed actors logged in with real GoTrue
+password sessions. The financial actor downloaded the original private file:
+**77 expected / 77 received bytes**, SHA-256 matched; its signed URL also returned
+matching bytes. Anonymous access and access to an existing foreign-company
+object/signature were denied. Actual financial workspace, reconciliation and
+stock reads passed. One replay of the original completed opening command kept
+the complete journal fingerprint, journal counts and stock evidence unchanged.
+Bank remained **10,125 SAR**, both trial-balance sides **12,450 SAR**, posted
+journals **7**, and inventory **10**. The matching-company/run evidence is
+`.tmp/infrastructure/recovery/application-report.json` (`passed:true`).
+
+The root-controlled physical restore report records **9.95 seconds**, **112
+matching table fingerprints**, **two sequence states** and the independently
+verified Storage byte archive. The first restore attempt failed; subsequent
+successful physical and application evidence is retained separately. Raw
+catalog hashes differ only in the reviewed representation changes described in
+[RECOVERY_CATALOG_EQUIVALENCE.md](RECOVERY_CATALOG_EQUIVALENCE.md). The initial
+application attempt passed login and failed Storage; the later run above passed
+after services were resumed and verified healthy, without changing object
+permissions, credentials or tenant identity. These results do not authorize a
+hosted migration or commercial release.
