@@ -85,6 +85,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Cache reviewed local Edge tool modules
         run: deno check scripts/local-ai-tool-authorization.ts
+      - name: Use short real tokens for the bounded expiry acceptance phase
+        run: python -c "from pathlib import Path; p=Path('supabase/config.toml'); t=p.read_text(); assert t.count('jwt_expiry = 900') == 1; p.write_text(t.replace('jwt_expiry = 900','jwt_expiry = 90'))"
       - name: Start an unlinked disposable stack and replay canonical migrations
         run: python scripts/local/supabase-runtime.py start
       - name: Confine published ports to loopback

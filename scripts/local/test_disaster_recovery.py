@@ -14,6 +14,41 @@ spec.loader.exec_module(recovery)
 
 
 class RecoveryGuards(unittest.TestCase):
+    def test_acl_order_defaults_and_grant_options(self):
+        self.assertEqual(recovery.normalized_acl('{postgres=UC/postgres,authenticated=U/postgres}', 'postgres', 'n'), recovery.normalized_acl('{authenticated=U/postgres,postgres=UC/postgres}', 'postgres', 'n'))
+        self.assertEqual(recovery.normalized_acl(None, 'postgres', 'n'), recovery.normalized_acl('{postgres=UC/postgres}', 'postgres', 'n'))
+        self.assertNotEqual(recovery.normalized_acl(None, 'postgres', 'n'), recovery.normalized_acl('{}', 'postgres', 'n'))
+        self.assertNotEqual(recovery.normalized_acl('{authenticated=r/postgres}', 'postgres', 'r'), recovery.normalized_acl('{authenticated=r*/postgres}', 'postgres', 'r'))
+        self.assertNotEqual(recovery.normalized_acl(None, 'postgres', 'f'), recovery.normalized_acl('{postgres=X/postgres}', 'postgres', 'f'))
+
+    def test_text_array_cast_is_narrow_and_preserves_literals(self):
+        source = "CHECK (status::text = ANY (ARRAY['draft'::character varying, 'O''Brien'::character varying]::text[]))"
+        target = "CHECK (status::text = ANY (ARRAY['draft'::character varying::text, 'O''Brien'::character varying::text]))"
+        self.assertEqual(recovery.normalized_text_array_cast(source), target)
+        self.assertNotEqual(recovery.normalized_text_array_cast(source), target.replace('draft', 'posted'))
+        policy = "((status)::text = ANY ((ARRAY['draft'::character varying])::text[]))"
+        restored = "((status)::text = ANY (ARRAY[('draft'::character varying)::text]))"
+        self.assertEqual(recovery.normalized_text_array_cast(policy), recovery.normalized_text_array_cast(restored))
+        unsupported = "ARRAY['draft'::character varying, NULL]::text[]"
+        self.assertEqual(recovery.normalized_text_array_cast(unsupported), unsupported)
+        dollar = "CHECK(note=$q$ARRAY['draft'::character varying]::text[]$q$)"
+        changed = "CHECK(note=$q$ARRAY['draft'::character varying::text]$q$)"
+        self.assertEqual(recovery.normalized_text_array_cast(dollar), dollar)
+        self.assertNotEqual(recovery.normalized_text_array_cast(dollar), recovery.normalized_text_array_cast(changed))
+        quoted = 'CHECK("ARRAY[\'draft\'::character varying]::text[]" = 1)'
+        self.assertEqual(recovery.normalized_text_array_cast(quoted), quoted)
+
+    def test_unproved_definition_hash_drift_fails(self):
+        from copy import deepcopy
+        expression = 'CHECK (amount > 0)'
+        value = {'tables': [], 'sequences': [], 'catalogHash': 'one', 'securityHash': 'one', 'security': {'schemas': [], 'relations': [], 'routines': [], 'defaultGrants': [], 'constraints': [['public','example','positive',expression,True]], 'policies': [], 'triggers': []}, 'catalog': {'tables': [{'name': 'example', 'constraints': [{'name':'positive','definition':expression,'definition_hash':'one'}], 'policies':[]}]}}
+        altered = deepcopy(value)
+        altered['catalog']['tables'][0]['constraints'][0]['definition_hash'] = 'two'
+        with self.assertRaisesRegex(RuntimeError, 'Unproved constraint'): recovery.equivalent_fingerprints(value, altered)
+        altered = deepcopy(value)
+        altered['security']['constraints'][0][3] = 'CHECK (amount >= 0)'
+        with self.assertRaisesRegex(RuntimeError, 'security metadata'): recovery.equivalent_fingerprints(value, altered)
+
     def test_default_plan_performs_no_io(self):
         with patch.object(recovery.sys, 'argv', ['disaster-recovery.py']), patch.object(recovery, 'run', side_effect=AssertionError('Docker must not run')), patch.object(recovery, 'sql', side_effect=AssertionError('SQL must not run')), contextlib.redirect_stdout(io.StringIO()) as output:
             recovery.main()

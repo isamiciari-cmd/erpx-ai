@@ -5,12 +5,15 @@ import net from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const recovery = process.argv.includes('--recovery');
 const root = recovery ? resolve(repository, '.tmp/recovery-target') : repository;
 const project = recovery ? 'erpx-ai-sprint2b-dr-20261205' : 'erpx-ai-sprint2b-20261205';
 const args = process.argv.slice(2).filter(value => value !== '--recovery');
+const configuredTtl = Number(readFileSync(resolve(root, 'supabase/config.toml'), 'utf8').match(/^jwt_expiry\s*=\s*(\d+)\s*$/m)?.[1]);
+assert.ok([90, 900].includes(configuredTtl), 'Only the reviewed local token lifetimes are supported.');
 const windows = process.platform === 'win32';
 const dockerContext = windows ? 'desktop-linux' : 'default';
 const env = { ...process.env, DOCKER_CONTEXT: dockerContext };
@@ -76,11 +79,14 @@ async function repair(name, apply) {
   const bindings = previous.HostConfig.PortBindings || {};
   const needsBinding = Object.values(bindings).some(entries => entries?.some(entry => entry.HostIp !== '127.0.0.1'));
   const needsSocket = vector && !previous.Config.Env.some(entry => entry === 'DOCKER_HOST=unix:///var/run/docker.sock');
-  if (!needsBinding && !needsSocket) return { name, changed: false, ready: previous.State.Status === 'running' };
-  if (!apply) return { name, loopbackBindingRequired: needsBinding, localSocketRequired: needsSocket, applied: false };
+  const auth = name.startsWith('supabase_auth_');
+  const needsTtl = auth && !previous.Config.Env.includes('GOTRUE_JWT_EXP=' + configuredTtl);
+  if (!needsBinding && !needsSocket && !needsTtl) return { name, changed: false, ready: previous.State.Status === 'running' };
+  if (!apply) return { name, loopbackBindingRequired: needsBinding, localSocketRequired: needsSocket, ...(auth ? { tokenTtlSeconds: configuredTtl } : {}), applied: false };
 
   const configuration = Object.fromEntries(['Image','Hostname','User','Env','Cmd','Entrypoint','WorkingDir','Labels','Volumes','ExposedPorts','Healthcheck','StopSignal'].filter(key => previous.Config[key] != null).map(key => [key, previous.Config[key]]));
   const host = structuredClone(previous.HostConfig);
+  if (needsTtl) configuration.Env = configuration.Env.filter(entry => !entry.startsWith('GOTRUE_JWT_EXP=')).concat('GOTRUE_JWT_EXP=' + configuredTtl);
   for (const entries of Object.values(host.PortBindings || {})) for (const entry of entries || []) entry.HostIp = '127.0.0.1';
   if (needsSocket) {
     configuration.Env = previous.Config.Env.filter(entry => !entry.startsWith('DOCKER_HOST=')).concat('DOCKER_HOST=unix:///var/run/docker.sock');
@@ -111,7 +117,7 @@ async function repair(name, apply) {
     stage = 'health';
     if (!await ready(replacement.Id)) { const error = new Error('Replacement did not become ready.'); const logs = spawnSync('docker', ['logs','--tail','20',replacement.Id], { env, encoding:'utf8', stdio:'pipe' }); error.detail = String(logs.stdout || '') + String(logs.stderr || ''); throw error; }
     await api('DELETE', '/containers/' + previous.Id + '?v=false');
-    return { name, changed: true, loopback: true, ...(vector ? { dockerSocket: 'local-unix-readonly-mount', tcpDaemonExposed: false } : {}), ready: true };
+    return { name, changed: true, loopback: true, ...(auth ? { tokenTtlSeconds: configuredTtl } : {}), ...(vector ? { dockerSocket: 'local-unix-readonly-mount', tcpDaemonExposed: false } : {}), ready: true };
   } catch (error) {
     let detail = String(error.detail || error.message);
     for (const entry of previous.Config.Env || []) { const equals = entry.indexOf('='); if (/KEY|SECRET|PASSWORD|TOKEN/i.test(entry.slice(0,equals)) && entry.length - equals > 4) detail = detail.replaceAll(entry.slice(equals + 1), '[redacted]'); }
@@ -129,7 +135,7 @@ async function repair(name, apply) {
 
 try {
   assert.ok(args.length === 0 || (args.length === 1 && args[0] === '--apply'));
-  const names = ['db','kong','studio','inbucket','analytics','vector'].map(service => 'supabase_' + service + '_' + project);
+  const names = ['db','kong','studio','inbucket','analytics','vector','auth'].map(service => 'supabase_' + service + '_' + project);
   for (const name of names) console.log(JSON.stringify(await repair(name, args[0] === '--apply')));
 } catch (error) {
   console.error(JSON.stringify({ passed: false, message: error.message }));
