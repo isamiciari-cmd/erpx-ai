@@ -291,3 +291,10 @@ Local unit and PostgreSQL checks are necessary but are not cloud deployment or a
 - Deployment tooling checks: six mocked Edge deployment tests, nine mocked app-origin tests, Deno cached-only check for `manage-users`, ten metadata inspection checks and ten contract-checker checks passed.
 
 These results include an actual additive live database upgrade and read-only access verification. They do not establish provider activation, taxpayer certification, concurrent-client correctness or a complete cloud staging business acceptance run.
+
+## Hosted Security Advisor hardening (2026-11-29)
+
+- The local migration `20261129000200_restrict_advisor_confirmed_grants.sql` was applied to Supabase project `svxmlejmhlocsjjtftxd` as recorded version `20261129175941`. Hosted catalog checks confirmed removal of client notification inserts and both unrestricted insert policies, preservation of trusted server grants and the authenticated business access helper, and continued activation of the user, payment, and DDL triggers.
+- The local migration `20261129000300_pin_trigger_search_paths.sql` was applied to Supabase project `svxmlejmhlocsjjtftxd` as recorded version `20261129180430`.
+- Hosted catalog verification confirmed all three search paths were pinned, the item-code generator referenced `public.product_item_code_seq`, and all 26 dependent triggers remained enabled. Security Advisor's mutable search-path findings fell from three to zero.
+- Item-code generation and timestamp updates were exercised with synthetic data in local PostgreSQL.
