@@ -69,8 +69,11 @@ comparison and all its other metadata remains equal. Routine bodies and their
 security/search-path configuration are not covered by this exception.
 
 The independent check found no remaining semantic difference within those
-captured fields. The root-controlled restore verifier must still enforce the
-rules above before resuming DR services. Real restored password login, private
-Storage bytes and signed URLs, financial workspace/reconciliation, stock, and
-same-key opening replay remain separate application tests; matching metadata
-or counts alone cannot establish those results.
+captured fields. The root-controlled verifier subsequently passed the physical
+restore and narrow semantic comparison in 9.95 seconds, then resumed the DR
+services. A separate actual application run passed all seven groups at
+2026-12-06 13:44:23 UTC: original password logins, private Storage bytes and signed
+URLs, foreign/anonymous denials, financial workspace/reconciliation/stock, and
+same-key opening replay with no journal or stock change. Its evidence remains
+`recovery/application-report.json`; metadata or counts alone did not establish
+those application results. No hosted operation or commercial release occurred.

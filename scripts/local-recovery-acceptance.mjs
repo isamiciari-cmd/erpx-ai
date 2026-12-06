@@ -81,6 +81,15 @@ export function validateReplayCommand(rows, opening) {
   ensure(uuid.test(command?.request_id) && command.record === opening && command.result_id === opening && Number.isInteger(command.version) && command.version > 0 && command.version < 1000000, 'recovery_original_opening_request_invalid');
   return command;
 }
+export function safeStorageContext(error, receivedBytes, expectedBytes, sha256Matches) {
+  const context = { expectedBytes, receivedBytes: Number.isInteger(receivedBytes) ? receivedBytes : null, byteCountMatches: receivedBytes === expectedBytes, sha256Matches: sha256Matches === true };
+  if (error) {
+    const status = Number(error.statusCode ?? error.status);
+    if (Number.isInteger(status) && status >= 100 && status <= 599) context.httpStatus = status;
+    for (const [field, value] of [['errorCode', error.code], ['errorKind', error.name]]) if (typeof value === 'string' && /^[A-Za-z_][A-Za-z0-9_]{0,63}$/.test(value)) context[field] = value;
+  }
+  return context;
+}
 /** Docker SQL is read-only and only targets the already-proven restored DB.
  * It returns aggregate synthetic evidence and the existing opening request ID,
  * never credentials, arbitrary command bodies, or personal/hosted records.
@@ -178,7 +187,9 @@ export async function verifyRecovery(config) {
     });
     await stage('restored_private_storage_real_auth_bytes_and_sha256', async () => {
       const result = await admin.storage.from(bucket).download(proof.key);
-      ensure(!result.error && result.data.size === proof.bytes && sha(Buffer.from(await result.data.arrayBuffer())) === proof.sha256, 'restored_real_auth_storage_bytes_mismatch');
+      const bytes = !result.error && result.data && typeof result.data.arrayBuffer === 'function' ? Buffer.from(await result.data.arrayBuffer()) : null;
+      report.storageDownload = safeStorageContext(result.error, bytes?.length, proof.bytes, bytes && sha(bytes) === proof.sha256);
+      ensure(!result.error && report.storageDownload.byteCountMatches && report.storageDownload.sha256Matches, 'restored_real_auth_storage_bytes_mismatch');
     });
     await stage('restored_private_storage_real_auth_signed_url_bytes', () => signedBytes(admin, proof.key, transport, proof.sha256));
     await stage('restored_private_storage_anonymous_download_denied', async () => {

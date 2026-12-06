@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { resolve } from 'node:path';
-import { main, validateRuntime, validateOwnedContainers, validateStorageProof, validateFinancialEvidence, validateReplayCommand, financialSnapshot, scopedFetch, SOURCE, TARGET, MAIN, RECOVERY } from './local-recovery-acceptance.mjs';
+import { main, validateRuntime, validateOwnedContainers, validateStorageProof, validateFinancialEvidence, validateReplayCommand, safeStorageContext, financialSnapshot, scopedFetch, SOURCE, TARGET, MAIN, RECOVERY } from './local-recovery-acceptance.mjs';
 const runtime = recovery => ({ projectId: recovery ? TARGET : SOURCE, apiUrl: recovery ? RECOVERY : MAIN, databaseUrl: 'postgresql://postgres:synthetic@127.0.0.1:' + (recovery ? '57322' : '56322') + '/postgres', anonKey: 'synthetic-local-anon-placeholder-not-valid-key', serviceRoleKey: 'synthetic-local-service-placeholder-not-valid-key' });
 test('source and recovery runtime ports are distinct, pinned and cannot target hosted services', () => {
   for (const recovery of [false, true]) { assert.equal(validateRuntime(runtime(recovery), recovery).projectId, recovery ? TARGET : SOURCE); assert.throws(() => validateRuntime(runtime(!recovery), recovery)); assert.throws(() => validateRuntime({ ...runtime(recovery), apiUrl: 'https://hosted.supabase.co' }, recovery)); assert.throws(() => validateRuntime({ ...runtime(recovery), databaseUrl: 'postgresql://postgres:synthetic@hosted:57322/postgres' }, recovery)); }
@@ -46,4 +46,11 @@ test('independent financial proof reads only the pinned DR database in a read-on
   const result=financialSnapshot(report,fixture,(binary,args,options)=>{called++;assert.equal(binary,'docker');assert.equal(args[2],'supabase_db_'+TARGET);assert.match(options.input,/BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY/);assert.equal(/\b(?:INSERT|UPDATE|DELETE|CALL)\b/.test(options.input),false);return '{"bank":10125}';});
   assert.equal(result.bank,10125);assert.equal(called,1);
   assert.throws(()=>financialSnapshot({...report,ids:{...report.ids,openingId:"x';DELETE"}},fixture,()=>{throw new Error('must not execute');}));
+});
+test('Storage diagnostics retain only HTTP/error enums and byte/hash comparisons, never message or raw response',()=>{
+  const context=safeStorageContext({statusCode:'400',name:'StorageApiError',code:'NoSuchKey',message:'sensitive raw text',originalError:{token:'sensitive'}},undefined,80,false);
+  assert.deepEqual(context,{expectedBytes:80,receivedBytes:null,byteCountMatches:false,sha256Matches:false,httpStatus:400,errorCode:'NoSuchKey',errorKind:'StorageApiError'});
+  assert.equal(JSON.stringify(context).includes('sensitive'),false);
+  const unusual=safeStorageContext({statusCode:'text',name:'raw response contents',code:'invalid raw payload'},80,80,true);
+  assert.deepEqual(unusual,{expectedBytes:80,receivedBytes:80,byteCountMatches:true,sha256Matches:true});
 });
