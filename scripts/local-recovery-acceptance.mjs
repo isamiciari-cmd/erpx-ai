@@ -96,7 +96,7 @@ async function signedBytes(api, key, transport, expected) {
 }
 export async function prepareStorage(config) {
   validateRuntime(config, false);
-  const acceptance = await jsonFile(resolve(directory, 'local-financial-acceptance-report.json'));
+  const acceptance = await jsonFile(resolve(directory, 'local-financial-report.json'));
   ensure(acceptance.passed === true && acceptance.projectId === SOURCE, 'financial_acceptance_required_before_recovery_upload');
   const { fixture, login, transport } = await dependencies(config, false);
   const { api, profile } = await login('admin');
