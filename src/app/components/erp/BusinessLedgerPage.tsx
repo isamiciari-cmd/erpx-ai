@@ -7,7 +7,12 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { buildTrialBalance, recordsToCsv, toMinorUnits } from '../../../services/businessRules';
 import {
   listBusinessLedger,
+  listBusinessAccounts,
+  listFinancialJournalAudit,
+  reverseManualJournal,
   downloadBusinessCsv,
+  type BusinessAccount,
+  type FinancialAuditEvent,
   type LedgerJournal,
 } from '../../../services/businessRecordsService';
 import { useBusinessAccess } from './BusinessRecordsPage';
@@ -40,6 +45,7 @@ export interface AccountPeriodBalance {
 }
 export interface LedgerDetail {
   id: string;
+  journalId: string;
   accountId: string;
   accountCode: string;
   accountName: string;
@@ -48,13 +54,18 @@ export interface LedgerDetail {
   description: string;
   debit: number;
   credit: number;
+  running: number;
 }
 /** Uses complete posted journals, never the current table page, for accounting. */
 export function buildLedgerReport(journals: LedgerJournal[], from = '', to = '') {
   if (from && to && from > to) throw new Error('invalid_period');
-  const posted = journals.filter(
-    (journal) => journal.status === 'posted' && (!to || journal.entry_date <= to),
-  );
+  const posted = journals
+    .filter((journal) => journal.status === 'posted' && (!to || journal.entry_date <= to))
+    .map(journal => ({
+      ...journal,
+      // Native checkout writes zero VAT/cost lines for some valid sales.
+      lines: journal.lines.filter(line => Number(line.debit_amount) !== 0 || Number(line.credit_amount) !== 0),
+    }));
   const before = from ? posted.filter((journal) => journal.entry_date < from) : [];
   const period = posted.filter((journal) => !from || journal.entry_date >= from);
   const aggregate = (entries: LedgerJournal[]) =>
@@ -100,11 +111,16 @@ export function buildLedgerReport(journals: LedgerJournal[], from = '', to = '')
       closing: (toMinorUnits(start) + toMinorUnits(balance)) / 100,
     };
   });
+  const running = new Map([...opening].map(([id, balance]) => [id, toMinorUnits(balance)]));
   const details: LedgerDetail[] = [...period]
     .sort((a, b) => a.entry_date.localeCompare(b.entry_date) || a.id.localeCompare(b.id))
     .flatMap((journal) =>
-      journal.lines.map((line, index) => ({
+      [...journal.lines].sort((a,b) => (a.line_number ?? 0) - (b.line_number ?? 0)).map((line, index) => {
+        const balance = (running.get(line.account_id) ?? 0) + toMinorUnits(line.debit_amount) - toMinorUnits(line.credit_amount);
+        running.set(line.account_id, balance);
+        return {
         id: `${journal.id}:${index}`,
+        journalId: journal.id,
         accountId: line.account_id,
         accountCode: line.account?.account_code || line.account_id,
         accountName: line.account?.account_name || line.account_id,
@@ -113,9 +129,30 @@ export function buildLedgerReport(journals: LedgerJournal[], from = '', to = '')
         description: journal.description,
         debit: Number(line.debit_amount),
         credit: Number(line.credit_amount),
-      })),
+        running: balance / 100,
+      };}),
     );
   return { balances, details, journalCount: period.length };
+}
+
+export function rollUpAccountBalances(accounts: BusinessAccount[], balances: AccountPeriodBalance[]) {
+  const byId = new Map(accounts.map((account) => [account.id, account]));
+  const sums = new Map<string, {opening: number; debit: number; credit: number; closing: number}>();
+  for (const row of balances) {
+    let parent = byId.get(row.account_id)?.parent_account_id;
+    const visited = new Set([row.account_id]);
+    while (parent && !visited.has(parent)) {
+      visited.add(parent);
+      const total = sums.get(parent) ?? {opening:0,debit:0,credit:0,closing:0};
+      for (const key of ['opening','debit','credit','closing'] as const) total[key] += toMinorUnits(row[key]);
+      sums.set(parent,total);
+      parent = byId.get(parent)?.parent_account_id;
+    }
+  }
+  return accounts.flatMap(account => {
+    const total = sums.get(account.id);
+    return total ? [{account, opening:total.opening/100,debit:total.debit/100,credit:total.credit/100,closing:total.closing/100}] : [];
+  });
 }
 
 export default function BusinessLedgerPage({
@@ -130,6 +167,7 @@ export default function BusinessLedgerPage({
   const [params] = useSearchParams();
   const companyId = user?.company_id || '';
   const [journals, setJournals] = useState<LedgerJournal[]>([]);
+  const [accounts, setAccounts] = useState<BusinessAccount[]>([]);
   const [loadedCompany, setLoadedCompany] = useState('');
   const [loading, setLoading] = useState(true);
   const [loadError, setError] = useState('');
@@ -141,23 +179,36 @@ export default function BusinessLedgerPage({
     mode === 'ledger' ? 'entries' : 'balances',
   );
   const [selected, setSelected] = useState<string>();
+  const [branch, setBranch] = useState('');
+  const [showZero, setShowZero] = useState(false);
+  const [journalId, setJournalId] = useState<string>();
+  const [audit, setAudit] = useState<FinancialAuditEvent[]>();
+  const [auditError, setAuditError] = useState(false);
+  const [reason, setReason] = useState('');
+  const [reversing, setReversing] = useState(false);
+  const [reversed, setReversed] = useState(false);
+  const scope = `${user?.id ?? ''}:${companyId}:${user?.branch_id ?? ''}`;
   const generation = useRef(0);
   const load = useCallback(async () => {
     const id = ++generation.current;
     setLoading(true);
     setError('');
     try {
-      const result = await listBusinessLedger(companyId);
+      const [result, chart] = await Promise.all([
+        listBusinessLedger(companyId),
+        mode === 'trial' ? listBusinessAccounts(companyId, true) : Promise.resolve([]),
+      ]);
       if (id === generation.current) {
         setJournals(result);
-        setLoadedCompany(companyId);
+        setAccounts(chart);
+        setLoadedCompany(scope);
       }
     } catch (err) {
       if (id === generation.current) setError(err instanceof Error ? err.message : 'unavailable');
     } finally {
       if (id === generation.current) setLoading(false);
     }
-  }, [companyId]);
+  }, [companyId, mode, scope]);
   useEffect(() => {
     void load();
     return () => {
@@ -170,8 +221,25 @@ export default function BusinessLedgerPage({
     setFrom('');
     setTo('');
     setAccount(params.get('account') || 'all');
-  }, [companyId, params]);
-  const source = loadedCompany === companyId ? journals : [];
+    setBranch('');
+    setJournalId(undefined);
+  }, [scope, params]);
+  useEffect(() => {
+    let cancelled = false;
+    setAudit(undefined);
+    setAuditError(false);
+    setReason('');
+    setReversed(false);
+    if (journalId) void listFinancialJournalAudit(companyId, journalId).then(
+      rows => { if (!cancelled) setAudit(rows); },
+      () => { if (!cancelled) setAuditError(true); },
+    );
+    return () => { cancelled = true; };
+  }, [companyId,journalId,scope]);
+  const authorized = loadedCompany === scope ? journals : [];
+  const branchOptions = new Map(authorized.flatMap(journal => journal.branch_id ?
+    [[journal.branch_id, journal.branch?.name || journal.branch_id] as const] : []));
+  const source = useMemo(() => branch ? authorized.filter(journal => journal.branch_id === branch) : authorized, [authorized,branch]);
   const report = useMemo(() => {
     try {
       return { ...buildLedgerReport(source, from, to), error: '' };
@@ -192,9 +260,16 @@ export default function BusinessLedgerPage({
     (account === 'all' || id === account) &&
     `${code} ${name}`.toLowerCase().includes(search.toLowerCase()) &&
     (mode !== 'cash' || isCash(code + name));
-  const balances = report.balances.filter((row) =>
-    matches(row.account_id, row.account_code, row.account_name),
+  const chart = loadedCompany === scope ? accounts : [];
+  const zeroAccounts = showZero && mode === 'trial' && !report.error ? chart
+    .filter(account => account.is_posting !== false && !report.balances.some(row => row.account_id === account.id))
+    .map(account => ({account_id:account.id,account_code:account.account_code,account_name:account.account_name,
+      account_type:account.account_type,opening:0,debit:0,credit:0,balance:0,closing:0})) : [];
+  const balances = [...report.balances, ...zeroAccounts].filter((row) =>
+    matches(row.account_id, row.account_code, row.account_name) &&
+    (mode !== 'trial' || showZero || !!(row.opening || row.debit || row.credit || row.closing)),
   );
+  const hierarchy = mode === 'trial' ? rollUpAccountBalances(chart, balances) : [];
   const details = report.details.filter((row) =>
     matches(row.accountId, row.accountCode, row.accountName),
   );
@@ -207,6 +282,9 @@ export default function BusinessLedgerPage({
   const error = !!loadError || !!report.error;
   const selectedBalance = report.balances.find((row) => row.account_id === selected);
   const selectedLines = report.details.filter((row) => row.accountId === selected);
+  const selectedJournal = source.find(row => row.id === journalId);
+  const hasReversal = authorized.some(row => row.reversal_of === journalId);
+  const sourceInvoice = audit?.find(event => event.action === 'financial_posted')?.new_values.invoice_id;
   const balanceColumns: TableColumn<AccountPeriodBalance>[] = [
     {
       key: 'code',
@@ -227,13 +305,19 @@ export default function BusinessLedgerPage({
         </button>
       ),
     },
-    ...(['opening', 'debit', 'credit', 'balance', 'closing'] as const).map((key) => ({
+    ...(['opening', 'debit', 'credit', 'balance', 'closing'] as const).filter(key =>
+      mode !== 'trial' || key === 'debit' || key === 'credit').map((key) => ({
       key,
       label: t(`ledger.${key === 'balance' ? 'net' : key}`),
       className: 'tabular-nums',
       sortValue: (row: AccountPeriodBalance) => row[key],
       render: (row: AccountPeriodBalance) => fmt.money(row[key]),
     })),
+    ...(mode === 'trial' ? (['opening','closing'] as const).flatMap(key =>
+      (['debit','credit'] as const).map(side => ({
+        key: `${key}-${side}`, label: `${t(`ledger.${key}`)} · ${t(`common.${side}`)}`, className:'tabular-nums',
+        render:(row:AccountPeriodBalance) => fmt.money(Math.max(0,side === 'debit' ? row[key] : -row[key])),
+      }))) : []),
   ];
   const detailColumns: TableColumn<LedgerDetail>[] = [
     {
@@ -248,7 +332,9 @@ export default function BusinessLedgerPage({
       sortValue: (row) => row.reference,
       render: (row) => (
         <div>
-          <bdi className="font-medium">{row.reference}</bdi>
+          <button type="button" className="font-medium hover:underline" onClick={() => {setSelected(undefined);setJournalId(row.journalId);}}>
+            <bdi>{row.reference}</bdi>
+          </button>
           <p className="ws-muted text-xs">{row.description}</p>
         </div>
       ),
@@ -277,6 +363,7 @@ export default function BusinessLedgerPage({
       className: 'tabular-nums',
       render: (row) => fmt.money(row.credit),
     },
+    { key:'running',label:t('common.runningBalance'),className:'tabular-nums',render:row=>fmt.money(row.running) },
   ];
   function reportData() {
     const headers =
@@ -289,8 +376,9 @@ export default function BusinessLedgerPage({
             t('common.account'),
             t('common.debit'),
             t('common.credit'),
+            t('common.runningBalance'),
           ]
-        : [
+        : mode === 'trial' ? balanceColumns.map(column=>column.label) : [
             t('accounts.code'),
             t('common.account'),
             ...['opening', 'debit', 'credit', 'net', 'closing'].map((key) => t(`ledger.${key}`)),
@@ -305,8 +393,12 @@ export default function BusinessLedgerPage({
             row.accountName,
             row.debit,
             row.credit,
+            row.running,
           ])
-        : balances.map((row) => [
+        : mode === 'trial' ? balances.map(row=>[
+            row.account_code,row.account_name,row.debit,row.credit,
+            Math.max(0,row.opening),Math.max(0,-row.opening),Math.max(0,row.closing),Math.max(0,-row.closing),
+          ]) : balances.map((row) => [
             row.account_code,
             row.account_name,
             row.opening,
@@ -365,6 +457,7 @@ export default function BusinessLedgerPage({
       <nav className="flex flex-wrap gap-2">
         {[
           ['ledger.journalEntries', '/finance/journal-entries'],
+          ['common.periodControls', '/finance/periods'],
           ['accounts.title', '/finance/accounting'],
           ['ledger.receivables', '/finance/accounts-receivable'],
           ['ledger.payables', '/finance/accounts-payable'],
@@ -432,6 +525,17 @@ export default function BusinessLedgerPage({
         }
       >
         <FilterBar>
+          <FormField label={t('common.branchFilter')}>
+            <select className="ws-input" aria-label={t('common.branchFilter')} value={branch}
+              onChange={event=>{setBranch(event.target.value);setJournalId(undefined);}}>
+              <option value="">{t('common.allBranches')}</option>
+              {[...branchOptions].map(([id,name])=><option key={id} value={id}>{name}</option>)}
+            </select>
+          </FormField>
+          {mode === 'trial' && <label className="flex items-center gap-2">
+            <input type="checkbox" checked={showZero} onChange={event=>setShowZero(event.target.checked)} />
+            {t('common.zeroBalances')}
+          </label>}
           <FormField label={t('common.from')}>
             <input
               className="ws-input"
@@ -481,6 +585,7 @@ export default function BusinessLedgerPage({
               setTo('');
               setSearch('');
               setAccount('all');
+              setBranch('');
             }}
           >
             {t('common.clearFilters')}
@@ -525,6 +630,13 @@ export default function BusinessLedgerPage({
           </div>
         )}
       </Panel>
+      {hierarchy.length > 0 && <Panel title={t('common.parentAccount')}>
+        <ul className="space-y-2">
+          {hierarchy.map(row=><li key={row.account.id}>
+            <bdi>{row.account.account_code}</bdi> · {row.account.account_name} · {t('ledger.closing')} {fmt.money(row.closing)}
+          </li>)}
+        </ul>
+      </Panel>}
       <p className="ws-muted text-sm">
         {t('ledger.balanceHint')} {t('ledger.legacyScope')}{' '}
         {mode === 'cash' && t('ledger.cashScope')}
@@ -549,6 +661,9 @@ export default function BusinessLedgerPage({
               ))}
             </div>
             <p className="mb-4 ws-muted text-sm">{t('ledger.balanceHint')}</p>
+            {mode === 'trial' && <Link className="underline" to={`/finance/general-ledger?account=${encodeURIComponent(selectedBalance.account_id)}`}>
+              {t('ledger.ledger')}
+            </Link>}
             <DataTable
               columns={detailColumns.filter((column) => column.key !== 'account')}
               rows={selectedLines}
@@ -558,6 +673,46 @@ export default function BusinessLedgerPage({
             />
           </>
         )}
+      </DetailDrawer>
+      <DetailDrawer open={!!selectedJournal} onClose={()=>setJournalId(undefined)}
+        title={selectedJournal?.entry_number || t('ledger.journal')} description={selectedJournal?.description} wide>
+        {selectedJournal && <>
+          <DataTable columns={detailColumns.filter(column=>column.key!=='journal')}
+            rows={report.details.filter(row=>row.journalId===selectedJournal.id)} getRowKey={row=>row.id}
+            caption={t('ledger.journal')} emptyTitle={t('ledger.empty')} />
+          <Panel title={t('common.financialAudit')}>
+            {auditError ? <p role="alert">{t('common.operationError')}</p> :
+              !audit ? <LoadingSkeleton rows={2} /> : audit.length === 0 ? <p>{t('ledger.empty')}</p> :
+              <ul>{audit.map(event=><li key={event.id}>
+                {t(event.action==='financial_reversed'?'common.eventReversed':'common.eventPosted')} ·{' '}
+                <time dateTime={event.created_at}>{fmt.date(event.created_at,{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</time>
+                {' · '}{t('common.auditActor')} <bdi>{event.user_id}</bdi>
+              </li>)}</ul>}
+            {sourceInvoice && <Link className="underline" to={`/finance/invoicing?invoice=${encodeURIComponent(sourceInvoice)}`}>
+              {t('common.sourceInvoice')}
+            </Link>}
+          </Panel>
+          {access.canUpdate && !hasReversal && selectedJournal.entry_number.startsWith('BR-') && !reversed &&
+            <form className="space-y-3" onSubmit={async event=>{
+              event.preventDefault();
+              if (reversing || !reason.trim()) return;
+              setReversing(true);
+              setAuditError(false);
+              try {
+                await reverseManualJournal(companyId,selectedJournal.id,reason);
+                setReversed(true);
+                await load();
+              } catch { setAuditError(true); }
+              finally { setReversing(false); }
+            }}>
+              <FormField label={t('common.reversalReason')} htmlFor="journal-reversal-reason">
+                <input id="journal-reversal-reason" className="ws-input" maxLength={250} required disabled={reversing}
+                  value={reason} onChange={event=>setReason(event.target.value)} />
+              </FormField>
+              <Button type="submit" variant="danger" loading={reversing}>{t('common.reverseJournal')}</Button>
+            </form>}
+          {reversed && <p role="status">{t('common.reversalSaved')}</p>}
+        </>}
       </DetailDrawer>
     </section>
   );

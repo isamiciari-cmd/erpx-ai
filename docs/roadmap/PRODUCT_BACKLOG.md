@@ -119,6 +119,10 @@ FIN-01, SAL-01, INV-01, POS-01 and SEC-01 were rerun as regressions within their
 
 Phase 1B.1 added catalog classification, refreshed Auth configuration evidence and repeated candidate checks. SEC-02 and SEC-03 stay `PARTIALLY_IMPLEMENTED`. Complete review and restore of the hosted-equivalent baseline before promoting either item. [Acceptance evidence](../qa/PHASE_1B1_ACCEPTANCE_REPORT.md) · [Phase 1C ticket proposals](PHASE_1C_FINANCIAL_BACKLOG.md)
 
+Sprint 1 implemented additional local controls for FIN-001, FIN-002, FIN-003, FIN-004 and FIN-020. The existing classifications and verified workflow count are unchanged pending hosted-equivalent integration and accountant acceptance. [Accounting architecture](../finance/ACCOUNTING_ARCHITECTURE.md) · [Sprint 1 QA](../qa/PHASE_1C_SPRINT_1_TEST_REPORT.md)
+
+Sprint 2 advanced FIN-005, FIN-007, FIN-009, FIN-010 and FIN-011 in isolated scope. FIN-006 and FIN-008 remain open. No commercial workflow promotion. [Sprint 2 QA](../qa/PHASE_1C_SPRINT_2_TEST_REPORT.md)
+
 ## SAL-01 Draft, issue and list a standard sales invoice
 
 | Field | Requirement |

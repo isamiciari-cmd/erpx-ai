@@ -4,6 +4,7 @@ import { BookOpen, Download, Plus, RefreshCw } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '../../contexts/AuthContext';
 import { useUnsavedChanges } from '../../hooks/useUnsavedChanges';
+import { saudiAccountTemplate } from '../../domain/finance/saudiAccountTemplate';
 import { isDemoMode } from '../../lib/supabase';
 import {
   listBusinessAccounts,
@@ -32,7 +33,10 @@ import {
   type TableColumn,
 } from '../components/erp/WorkspaceUI';
 const types = ['asset', 'liability', 'equity', 'revenue', 'expense'];
-const blank = { account_code: '', account_name: '', account_type: 'asset' };
+const blank = {
+  account_code: '', account_name: '', account_type: 'asset',
+  account_name_ar: '', parent_account_id: '', is_posting: true, is_active: true,
+};
 export default function ChartOfAccountsPage() {
   const { user } = useAuth();
   const { t } = useTranslation('finance');
@@ -66,7 +70,7 @@ export default function ChartOfAccountsPage() {
     setLoading(true);
     setError('');
     try {
-      const result = await listBusinessAccounts(companyId);
+      const result = await listBusinessAccounts(companyId, true);
       if (id === generation.current) {
         setAccounts(result);
         setLoadedCompany(companyId);
@@ -96,7 +100,7 @@ export default function ChartOfAccountsPage() {
   const filtered = source.filter(
     (account) =>
       (type === 'all' || account.account_type === type) &&
-      `${account.account_code} ${account.account_name}`
+      `${account.account_code} ${account.account_name} ${account.account_name_ar ?? ''}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
@@ -127,6 +131,10 @@ export default function ChartOfAccountsPage() {
       account_code: account.account_code,
       account_name: account.account_name,
       account_type: account.account_type,
+      account_name_ar: account.account_name_ar ?? '',
+      parent_account_id: account.parent_account_id ?? '',
+      is_posting: account.is_posting ?? true,
+      is_active: account.is_active ?? true,
     };
     setForm(next);
     setBaseline(JSON.stringify(next));
@@ -155,7 +163,7 @@ export default function ChartOfAccountsPage() {
     try {
       if (!form.account_code.trim() || !form.account_name.trim())
         throw new Error(t('common.invalid', { field: t('common.account') }));
-      await saveBusinessAccount(companyId, { ...form, id: selected?.id });
+      await saveBusinessAccount(companyId, { ...form, parent_account_id: form.parent_account_id || null, id: selected?.id });
       setOpen(false);
       setNotice(t('accounts.saved'));
       await load();
@@ -206,7 +214,7 @@ export default function ChartOfAccountsPage() {
           className="text-start font-semibold hover:underline"
           onClick={() => void view(account)}
         >
-          {account.account_name}
+          {(fmt.isRtl && account.account_name_ar) || account.account_name}
         </button>
       ),
     },
@@ -410,6 +418,18 @@ export default function ChartOfAccountsPage() {
           <form id="account-form" onSubmit={save} className="space-y-5">
             {formError && <ErrorState message={formError} />}
             <fieldset disabled={busy} className="space-y-5">
+              {!selected && <FormField label={t('common.accountTemplate')} htmlFor="account-template">
+                <select id="account-template" className="ws-input" value="" onChange={(event) => {
+                  const template = saudiAccountTemplate.find((account) => account.account_code === event.target.value);
+                  if (template) setForm({ ...blank, ...template });
+                }}>
+                  <option value="">{t('common.customAccount')}</option>
+                  {saudiAccountTemplate.filter(template => !source.some(account=>account.account_code===template.account_code))
+                    .map(template=><option key={template.account_code} value={template.account_code}>
+                      {template.account_code} · {fmt.isRtl ? template.account_name_ar : template.account_name}
+                    </option>)}
+                </select>
+              </FormField>}
               <FormField label={t('accounts.code')} htmlFor="account-code">
                 <input
                   id="account-code"
@@ -431,6 +451,26 @@ export default function ChartOfAccountsPage() {
                   onChange={(event) => setForm({ ...form, account_name: event.target.value })}
                 />
               </FormField>
+              <FormField label={t('common.arabicName')} htmlFor="account-name-ar">
+                <input id="account-name-ar" dir="rtl" className="ws-input" maxLength={255}
+                  value={form.account_name_ar} onChange={(event) => setForm({ ...form, account_name_ar: event.target.value })} />
+              </FormField>
+              <FormField label={t('common.parentAccount')} htmlFor="account-parent">
+                <select id="account-parent" className="ws-input" value={form.parent_account_id}
+                  onChange={(event) => setForm({ ...form, parent_account_id: event.target.value })}>
+                  <option value="">{t('common.noParent')}</option>
+                  {source.filter((account) => account.id !== selected?.id && account.is_posting === false).map((account) =>
+                    <option key={account.id} value={account.id}>{account.account_code} · {account.account_name}</option>)}
+                </select>
+              </FormField>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={form.is_posting} onChange={(event) => setForm({ ...form, is_posting: event.target.checked })} />
+                {t('common.postingAccount')}
+              </label>
+              <label className="flex items-center gap-2">
+                <input type="checkbox" checked={form.is_active} onChange={(event) => setForm({ ...form, is_active: event.target.checked })} />
+                {t('common.activeAccount')}
+              </label>
               <FormField label={t('accounts.type')} htmlFor="account-type">
                 <select
                   id="account-type"
@@ -450,8 +490,14 @@ export default function ChartOfAccountsPage() {
         ) : (
           selected && (
             <div className="space-y-6">
-              <StatusBadge status="active">{t('status.active')}</StatusBadge>
+              <StatusBadge status={selected.is_active === false ? 'inactive' : 'active'}>
+                {t(selected.is_active === false ? 'status.inactive' : 'status.active')}
+              </StatusBadge>
               <dl className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="ws-muted text-xs">{t('common.normalBalance')}</dt>
+                  <dd>{t(['asset', 'expense'].includes(selected.account_type) ? 'common.debit' : 'common.credit')}</dd>
+                </div>
                 <div>
                   <dt className="ws-muted text-xs">{t('accounts.code')}</dt>
                   <dd className="mt-1">

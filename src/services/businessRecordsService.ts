@@ -150,17 +150,24 @@ export interface BusinessAccount {
   account_code: string;
   account_name: string;
   account_type: string;
+  parent_account_id?: string | null;
+  account_name_ar?: string | null;
+  is_posting?: boolean;
+  is_active?: boolean;
 }
-export async function listBusinessAccounts(companyId: string): Promise<BusinessAccount[]> {
+export async function listBusinessAccounts(companyId: string, includeInactive = false): Promise<BusinessAccount[]> {
   assertLive(companyId);
-  const { data, error } = await supabase
-    .from('chart_of_accounts')
-    .select('id,account_code,account_name,account_type')
-    .eq('company_id', companyId)
-    .eq('is_active', true)
-    .order('account_code');
-  fail(error);
-  return data ?? [];
+  const accounts: BusinessAccount[] = [];
+  for (let offset = 0; ; offset += 500) {
+    const query = supabase.from('chart_of_accounts')
+      .select('id,account_code,account_name,account_type,parent_account_id,account_name_ar,is_posting,is_active')
+      .eq('company_id', companyId);
+    if (!includeInactive) query.eq('is_active', true).eq('is_posting', true);
+    const { data, error } = await query.order('account_code').order('id').range(offset, offset + 499);
+    fail(error);
+    accounts.push(...(data ?? []));
+    if (!data || data.length < 500) return accounts;
+  }
 }
 
 export interface LedgerJournal {
@@ -169,10 +176,14 @@ export interface LedgerJournal {
   entry_date: string;
   description: string;
   status: string;
+  branch_id?: string | null;
+  branch?: { name: string } | null;
+  reversal_of?: string | null;
   lines: {
     account_id: string;
     debit_amount: number;
     credit_amount: number;
+    line_number?: number;
     account: BusinessAccount;
   }[];
 }
@@ -183,7 +194,7 @@ export async function listBusinessLedger(companyId: string): Promise<LedgerJourn
     const { data, error } = await supabase
       .from('journal_entries')
       .select(
-        'id,entry_number,entry_date,description,status,lines:journal_entry_lines(account_id,debit_amount,credit_amount,account:chart_of_accounts(id,account_code,account_name,account_type))',
+        'id,entry_number,entry_date,description,status,branch_id,branch:branches(name),reversal_of,lines:journal_entry_lines(account_id,line_number,debit_amount,credit_amount,account:chart_of_accounts(id,account_code,account_name,account_type,account_name_ar,parent_account_id))',
       )
       .eq('company_id', companyId)
       .eq('status', 'posted')
@@ -203,16 +214,40 @@ export async function saveBusinessAccount(
   account: Omit<BusinessAccount, 'id'> & { id?: string; is_active?: boolean },
 ) {
   assertLive(companyId);
-  const { data, error } = await supabase.rpc('save_business_account', {
+  const { data, error } = await supabase.rpc('save_financial_account', {
     p_company_id: companyId,
     p_id: account.id ?? null,
     p_code: account.account_code,
     p_name: account.account_name,
     p_type: account.account_type,
     p_active: account.is_active ?? true,
+    p_name_ar: account.account_name_ar ?? null,
+    p_parent: account.parent_account_id ?? null,
+    p_posting: account.is_posting ?? true,
   });
   fail(error);
   return data;
+}
+
+export interface FinancialAuditEvent {
+  id: string;
+  action: string;
+  user_id: string;
+  created_at: string;
+  new_values: { reference: string; debit: number; credit: number; invoice_id?: string | null };
+}
+
+export async function listFinancialJournalAudit(companyId: string, entryId: string) {
+  assertLive(companyId);
+  const {data, error} = await supabase.rpc('read_financial_journal_audit',{p_entry:entryId});
+  fail(error);
+  return (data ?? []) as FinancialAuditEvent[];
+}
+
+export async function reverseManualJournal(companyId: string, entryId: string, reason: string) {
+  assertLive(companyId);
+  const {error} = await supabase.rpc('reverse_manual_journal',{p_entry:entryId,p_reason:reason});
+  fail(error);
 }
 
 export interface BusinessAuditEvent {
