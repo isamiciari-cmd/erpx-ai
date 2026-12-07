@@ -661,6 +661,19 @@ async function mockContext(browser, base, language, variant = 'normal', dark = f
       const rpc = target.pathname.split('/').at(-1);
       if (session && body?.p_company===companyId && rpc==='receivable_aging')
         return reply([{invoice_id:invoices[0].id,invoice_number:'QA-AGING-001',due_date:date,currency_code:'SAR',outstanding:75,overdue_days:0}]);
+      // Sprint 2B AR reads the native workspace and paginated aging contract.
+      // These remain synthetic read-only responses, not permission to run writes.
+      if (session && body?.p_company===companyId && rpc==='financial_workspace' && Object.keys(body).length===1)
+        return reply({ policy:{currency_code:'SAR',status:'pending_accountant_review'}, mappings:[],
+          accounts:state.tables.chart_of_accounts, suppliers:[],
+          products:state.tables.products, warehouses:state.tables.warehouses,
+          bills:[], bank_accounts:[], statements:[], statement_lines:[], closes:[],
+          bank_journal_lines:[], customers:state.tables.customers, customer_receipts:[],
+          receivable_invoices:state.tables.invoices, opening_records:[], opening_items:[] });
+      if (session && body?.p_company===companyId && rpc==='financial_receivable_aging' &&
+          body.p_as_of===date && body.p_customer===null && Object.keys(body).length===3)
+        return reply([{invoice_id:invoices[0].id,invoice_number:'QA-AGING-001',customer_id:customerId,
+          due_date:date,currency_code:'SAR',outstanding:75,overdue_days:0,bucket:'current'}]);
       if (session && body?.p_company===companyId && rpc==='preview_receivable_control')
         return reply({ledger:75,subledger:75,difference:0});
       if (rpc === 'read_financial_journal_audit' && session && body?.p_entry === journal.id)
@@ -1799,7 +1812,13 @@ try {
       await ready(page,'/finance/periods');
       await page.getByRole('button',{name:language==='ar'?'مقفلة للترحيل':'Locked for posting',exact:true}).waitFor();
       await ready(page,'/finance/accounts-receivable');
-      await page.getByRole('link',{name:'QA-AGING-001',exact:true}).waitFor();
+      const agingCell = page.getByRole('cell',{name:'QA-AGING-001',exact:true});
+      await agingCell.waitFor();
+      const agingRow = page.getByRole('row').filter({has:agingCell});
+      ensure(/(?:75|٧٥)/.test(await agingRow.innerText()),'aging_outstanding_not_rendered');
+      const invoicesLink = page.locator('.ws-page a.ws-btn[href="/finance/invoicing"]');
+      await invoicesLink.waitFor();
+      assert.equal(await invoicesLink.getAttribute('href'),'/finance/invoicing');
       await noOverflow(page);
     });
     await page.setViewportSize({ width: 1440, height: 1000 });
