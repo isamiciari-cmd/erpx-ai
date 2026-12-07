@@ -74,7 +74,7 @@ The wrapper sanitizes inherited hosted/provider variables and logs, sets the loc
 
 ## Migration replay and application
 
-The integrated local database replayed **34 migrations** through `20261205010006`. Migration replay stays enabled; security controls are not disabled for startup. Canonical files are in `supabase/migrations/`; historical SQL is not indiscriminately applied to an existing database.
+The accepted financial/browser/annual-close checkpoint used **34 migrations** through `20261205010006`. The additional reviewed `20261205010007` restores two demonstrated security/upgrade guards; its final clean 35-migration replay and actual settings-denial regression are separate owner-run validation. Migration replay stays enabled; security controls are not disabled for startup. Canonical files are in `supabase/migrations/`; historical SQL is not indiscriminately applied to an existing database.
 
 For an additive local migration after reviewing the target and its marker:
 
@@ -114,8 +114,18 @@ node database/tests/financial-sprint1.mjs
 node database/tests/financial-sprint-two-b.mjs
 node database/tests/financial-opening-schedules.mjs
 node database/tests/financial-historical-cutoffs.mjs
+node database/tests/historical-coverage-reconciliation.mjs
 ```
 
-The new SQL suites report 18, nine and five test groups. Separate native PostgreSQL tests passed 18 and nine groups with concurrent independent connections. Those SQL identities are explicitly separate from the actual local GoTrue evidence.
+The financial SQL suites report 18, nine and five test groups. Separate native PostgreSQL tests passed 18 and nine groups with concurrent independent connections. The eight-group historical reconciliation runner passed against canonical 34 plus 10007 in disposable PGlite; it recovers eight omitted historical intents and strengthens checkout/settings assertions without running original-tree tests or applying unadopted SQL files. Those SQL identities are explicitly separate from the actual local GoTrue evidence.
 
-Actual runners default to offline plans. Financial credentials remain in a CurrentUser DPAPI-sealed, owner/SYSTEM-only fixture rather than plaintext reports. The [integrated acceptance report](../qa/INTEGRATED_FINANCIAL_ACCEPTANCE.md) records which paths were verified through SQL, real Auth and UI. Disaster recovery and actual annual close retain their own evidence gates and are not claimed passed here.
+Actual runners default to offline plans. Financial credentials remain in a CurrentUser DPAPI-sealed, owner/SYSTEM-only fixture rather than plaintext reports. The [integrated acceptance report](../qa/INTEGRATED_FINANCIAL_ACCEPTANCE.md) records which paths were verified through SQL, real Auth and UI. On 2026-12-06, the separate full UI seven-operation cycle passed with the original scenario unchanged; the 34-migration pre-close recovery passed (9.95-second database/byte restore plus seven real restored-application checks); and native GoTrue annual closing subsequently passed with retained credit 975, a locked year and exact replay. The final 35-migration post-close recovery and exact-revision CI remain separate evidence. These local results do not grant production or accountant approval.
+
+The prepared suspended-company settings guard uses the existing original synthetic company and restores its active status in `finally`. Its default plan reads no runtime/fixture or network state:
+
+```powershell
+node scripts/local-settings-guard-acceptance.mjs --plan
+node --test scripts/local-settings-guard-acceptance.test.mjs
+```
+
+Only the integration owner executes `--run --config .tmp/infrastructure/local-runtime.private.json`, after applying 10007 and verifying the matching financial/annual reports. It uses the real sealed administrator session, a service-role update restricted to that synthetic company's temporary status, and independent read-only evidence for no company-name, settings-audit or financial fact changes. Prepared/mock success is not an actual denial result.
