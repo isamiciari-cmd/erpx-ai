@@ -1,4 +1,5 @@
 const copy: Record<string, [string, string]> = {
+  allocation: ['Allocation', 'التخصيص'],
   historicalUnavailable: ['The historical balance cannot be established reliably from the available immutable history. Choose the current cutoff or review the source history before continuing.', 'لا يمكن إثبات الرصيد التاريخي بصورة موثوقة من السجل المحفوظ المتاح. اختر تاريخ القطع الحالي أو راجع تاريخ المستندات قبل المتابعة.'],
   imported: ['Imported', 'مستورد'],
   issued: ['Issued', 'صادرة'],
