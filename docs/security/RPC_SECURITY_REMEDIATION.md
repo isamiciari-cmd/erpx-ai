@@ -62,3 +62,12 @@ demotion and inactive role/branch checks passed. Unsupported posting/approval/
 payment AI tools were denied without changing journal counts. No provider
 transport, hosted operation or production privilege change occurred. This is
 bounded local evidence; it does not establish hosted parity or certification.
+
+The final native migration-35 catalog confirms the active-company settings gate
+and pinned search paths in `update_company_settings`, `set_updated_at` and
+`update_updated_at_column`. Only these three routine objects differ from the
+migration-34 native capture; effective catalog grant entries and relations do
+not change. `generate_product_item_code` is absent natively, so its conditional
+legacy hardening is not reported as an installed native feature. The isolated
+source catalog remains 71 relations and 68 custom public routines; no hosted
+function or privilege was changed by this local inspection.

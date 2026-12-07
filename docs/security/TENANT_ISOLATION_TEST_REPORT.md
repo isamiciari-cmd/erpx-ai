@@ -94,3 +94,12 @@ entry was created. The passed application report contains matching company and
 fixture-run IDs and is a prerequisite to the separately controlled annual-close
 harness. Physical recovery and catalog classification remain separate evidence;
 neither alone substitutes for these application checks.
+
+The final source catalog after **35 migrations** was captured read-only and
+compared offline to the frozen hosted catalog. Relative to migration 34 it has
+three routine definition/search-path changes (`update_company_settings`,
+`set_updated_at`, `update_updated_at_column`), no new relation or ACL difference,
+and no native optional item-code trigger. Historical mocked browser regression
+also passes **9 security / 60 routes / 23 interactions / 1 printing workflow**;
+it establishes UI regression only and is not relabeled as additional real Auth,
+database or external-provider acceptance.
