@@ -201,6 +201,7 @@ const accounts = [
     account_name: 'Synthetic assets',
     account_type: 'asset',
     parent_account_id: null,
+    is_posting: false,
     current_balance: 0,
     is_active: true,
   },
@@ -331,6 +332,8 @@ const journal = {
   entry_date: date,
   description: 'Synthetic posted transaction only',
   status: 'posted',
+  branch_id: branchId,
+  branch: {name:'SYNTHETIC BRANCH'},
   lines: [
     { account_id: accounts[1].id, debit_amount: 115, credit_amount: 0, account: accounts[1] },
     { account_id: accounts[2].id, debit_amount: 0, credit_amount: 100, account: accounts[2] },
@@ -462,6 +465,7 @@ function fixtureState(variant = 'normal') {
       },
     ],
     audit_logs: [],
+    financial_periods: [{id:uuid(830),company_id:companyId,starts_on:date,ends_on:date,locked:true}],
     developer_access_logs: [],
     emergency_access_logs: [],
     profiles: [],
@@ -655,6 +659,26 @@ async function mockContext(browser, base, language, variant = 'normal', dark = f
       return reply(syntheticSession());
     if (target.pathname.startsWith('/rest/v1/rpc/') && method === 'POST') {
       const rpc = target.pathname.split('/').at(-1);
+      if (session && body?.p_company===companyId && rpc==='receivable_aging')
+        return reply([{invoice_id:invoices[0].id,invoice_number:'QA-AGING-001',due_date:date,currency_code:'SAR',outstanding:75,overdue_days:0}]);
+      // Sprint 2B AR reads the native workspace and paginated aging contract.
+      // These remain synthetic read-only responses, not permission to run writes.
+      if (session && body?.p_company===companyId && rpc==='financial_workspace' && Object.keys(body).length===1)
+        return reply({ policy:{currency_code:'SAR',status:'pending_accountant_review'}, mappings:[],
+          accounts:state.tables.chart_of_accounts, suppliers:[],
+          products:state.tables.products, warehouses:state.tables.warehouses,
+          bills:[], bank_accounts:[], statements:[], statement_lines:[], closes:[],
+          bank_journal_lines:[], customers:state.tables.customers, customer_receipts:[],
+          receivable_invoices:state.tables.invoices, opening_records:[], opening_items:[] });
+      if (session && body?.p_company===companyId && rpc==='financial_receivable_aging' &&
+          body.p_as_of===date && body.p_customer===null && Object.keys(body).length===3)
+        return reply([{invoice_id:invoices[0].id,invoice_number:'QA-AGING-001',customer_id:customerId,
+          due_date:date,currency_code:'SAR',outstanding:75,overdue_days:0,bucket:'current'}]);
+      if (session && body?.p_company===companyId && rpc==='preview_receivable_control')
+        return reply({ledger:75,subledger:75,difference:0});
+      if (rpc === 'read_financial_journal_audit' && session && body?.p_entry === journal.id)
+        return reply([{id:uuid(756),action:'financial_posted',user_id:userId,created_at:now.toISOString(),
+          new_values:{reference:journal.entry_number,debit:115,credit:115}}]);
       if (zatcaIssuance && rpc === 'issue_invoice' && session &&
           await request.headerValue('authorization') === 'Bearer ' + session.access_token &&
           body?.p_invoice_id === state.zatcaInvoiceId) {
@@ -1768,6 +1792,35 @@ try {
         if (item.status === 'failed') await screenshot(page, `failed-${language}-${width}-${path}`);
       }
     }
+    await page.setViewportSize({ width: 1440, height: 1000 });
+    await record(`financial-sprint1-${language}`, async () => {
+      await page.setViewportSize({width:language==='ar'?390:1440,height:950});
+      await ready(page,'/finance/accounting');
+      await page.getByRole('button',{name:language==='ar'?'إضافة حساب':'Add account',exact:true}).click();
+      const chart = page.getByRole('dialog');
+      await chart.locator('#account-template').selectOption('ERPX-POS-CASH');
+      assert.equal(await chart.locator('#account-code').inputValue(),'ERPX-POS-CASH');
+      assert.equal(await chart.locator('#account-name-ar').inputValue(),'النقد في الصندوق');
+      await ready(page,'/finance/general-ledger');
+      await page.getByRole('combobox',{name:language==='ar'?'فرع القيد':'Journal branch'}).selectOption(branchId);
+      await page.getByRole('button',{name:journal.entry_number,exact:true}).first().click();
+      await page.getByRole('dialog').getByText(userId,{exact:true}).waitFor();
+      await ready(page,'/finance/trial-balance');
+      await page.getByRole('checkbox',{name:language==='ar'?'إظهار الأرصدة الصفرية':'Show zero balances'}).check();
+      await page.getByRole('table').first().waitFor();
+      await noOverflow(page);
+      await ready(page,'/finance/periods');
+      await page.getByRole('button',{name:language==='ar'?'مقفلة للترحيل':'Locked for posting',exact:true}).waitFor();
+      await ready(page,'/finance/accounts-receivable');
+      const agingCell = page.getByRole('cell',{name:'QA-AGING-001',exact:true});
+      await agingCell.waitFor();
+      const agingRow = page.getByRole('row').filter({has:agingCell});
+      ensure(/(?:75|٧٥)/.test(await agingRow.innerText()),'aging_outstanding_not_rendered');
+      const invoicesLink = page.locator('.ws-page a.ws-btn[href="/finance/invoicing"]');
+      await invoicesLink.waitFor();
+      assert.equal(await invoicesLink.getAttribute('href'),'/finance/invoicing');
+      await noOverflow(page);
+    });
     await page.setViewportSize({ width: 1440, height: 1000 });
     await record(`invoice-search-drawer-pagination-export-${language}`, async () => {
       await ready(page, '/finance/invoicing');
