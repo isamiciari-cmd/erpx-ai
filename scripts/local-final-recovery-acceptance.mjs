@@ -180,9 +180,11 @@ export function assertPostCloseSnapshot(snapshot, annual, fixture) {
     'restored_postclose_account_balances_mismatch',
   );
   ensure(
-    snapshot.trialBalance?.debit === 12425 &&
-      snapshot.trialBalance?.credit === 12425 &&
-      snapshot.totalJournals === 8 &&
+    snapshot.trialBalance?.debit === 12425 && snapshot.trialBalance?.credit === 12425,
+    'restored_postclose_trial_balance_mismatch',
+  );
+  ensure(
+    snapshot.totalJournals === 8 &&
       snapshot.allJournals === 8 &&
       snapshot.closeJournals === 1 &&
       snapshot.closeAudit === 1 &&
@@ -226,6 +228,7 @@ export function postCloseSnapshot(fixture, annual, run = execFileSync) {
   const query = `BEGIN TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY;
 SELECT json_build_object(
 'balances',json_build_object(${balances}),
+'trialBalance',(SELECT json_build_object('debit',coalesce(sum(greatest(t.balance,0)),0),'credit',coalesce(sum(greatest(-t.balance,0)),0)) FROM (SELECT sum(l.debit_amount-l.credit_amount) balance FROM public.journal_entries j JOIN public.journal_entry_lines l ON l.journal_entry_id=j.id WHERE j.company_id='${company}'::uuid AND j.status='posted' GROUP BY l.account_id)t),
 'sourceHash',(SELECT md5(coalesce(string_agg((to_jsonb(j)||jsonb_build_object('line',to_jsonb(l)))::text,',' ORDER BY j.id,l.id),'')) FROM public.journal_entries j JOIN public.journal_entry_lines l ON l.journal_entry_id=j.id WHERE j.company_id='${company}'::uuid AND j.status='posted' AND j.entry_number NOT LIKE 'FYCLOSE-%'),
 'sourceJournals',(SELECT count(*) FROM public.journal_entries WHERE company_id='${company}'::uuid AND status='posted' AND entry_number NOT LIKE 'FYCLOSE-%'),
 'journalHash',(SELECT md5(coalesce(string_agg((to_jsonb(j)||jsonb_build_object('line',to_jsonb(l)))::text,',' ORDER BY j.id,l.id),'')) FROM public.journal_entries j LEFT JOIN public.journal_entry_lines l ON l.journal_entry_id=j.id WHERE j.company_id='${company}'::uuid),

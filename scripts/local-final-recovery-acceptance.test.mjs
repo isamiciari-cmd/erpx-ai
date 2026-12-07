@@ -232,6 +232,10 @@ test('authenticated replay emits only the existing post intent and refuses an un
 test('restored post-close snapshot fails closed for pre-close totals, extra journals, lost stock and history drift', () => {
   const { fixture, annual, snapshot } = data();
   assert.equal(assertPostCloseSnapshot(snapshot, annual, fixture), true);
+  assert.throws(
+    () => assertPostCloseSnapshot({ ...snapshot, trialBalance: undefined }, annual, fixture),
+    /restored_postclose_trial_balance_mismatch/,
+  );
   for (const change of [
     { sourceHash: 'd'.repeat(32) },
     { totalJournals: 9 },
