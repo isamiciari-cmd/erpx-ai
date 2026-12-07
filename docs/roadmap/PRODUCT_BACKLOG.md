@@ -6,6 +6,24 @@ Phase 0, 2026-12-04. Effort is estimated engineering and QA person-days, inclusi
 - **P1** 13 items, 157-266 person-days.
 - **P2** 4 items, 75-122 person-days.
 
+## Sprint 2B local delivery, 2026-12-07
+
+This is an engineering acceptance update to the historical Phase 0 classification below. Approved commercial workflow coverage remains **6/36 (16.7%)**. The seven financial tickets are subdeliverables of the existing product workflows; they do not create seven additional commercially approved workflows. Commercial Release V1.0 remains **ON HOLD**, and Sprint 3 has not started.
+
+| Ticket | Implemented local scope | Verified evidence and remaining decision |
+|---|---|---|
+| FIN-005 | Native multi-invoice bank receipts, advances, statements and configurable historical aging | Actual GoTrue/RPC and browser partial/full receipts, replay and zero AR control. Unsupported historical corrections fail closed. Accountant policy review remains required. |
+| FIN-006 | Supplier bills, independent review, stock/VAT/AP posting and allocated payments | Actual API and UI 2,300 bill/1,000 payment; AP control 1,300. Unsupported nonrecoverable VAT posting is rejected. |
+| FIN-007 | Reviewed CSV GL opening, explicit AR/AP/stock schedules, native stock opening and subledger settlements | Actual API/UI 10,000 capital opening; detailed schedule/settlement and competing-allocation tests on PGlite and native PostgreSQL. Opening balances require real accountant acceptance. |
+| FIN-008 | Bank register, CSV statement import, split matching, fees, unmatch and independent approval | Actual API/UI statement and fee workflow; bank 10,125, zero difference, duplicate source protections. No bank-provider integration is claimed. |
+| FIN-009 | AR/AP/bank/inventory controls with the same reporting cutoff | All four differences zero in independent SQL, actual RPCs, UI and the restored application. Standard-cost and historical-evidence boundaries remain explicit. |
+| FIN-010 | Shared posting locks, authorized audited reopening and finalized-year protection | Native isolation/concurrency suites and actual close locking passed. The fiscal calendar and responsibilities still need accountant approval. |
+| FIN-011 | Preview, independent close review, once-only retained-earnings posting and atomic year lock | Actual GoTrue close moved profit 975, preserved the original seven source journals, created one close journal and retained zero control differences. No real accountant sign-off is inferred. |
+
+The actual seven-operation cycle was executed both through authenticated APIs and through the application UI in a separate synthetic company. The UI acceptance retained 19 persisted actions and 28 English/Arabic desktop/mobile route cases. Mocked historical browser checks remain separate evidence. See [integrated financial acceptance](../qa/INTEGRATED_FINANCIAL_ACCEPTANCE.md), [Sprint 2B execution report](../qa/PHASE_1C_SPRINT_2B_TEST_REPORT.md), [recovery plan](../infrastructure/DISASTER_RECOVERY_PLAN.md) and [accountant checklist](../qa/ACCOUNTANT_ACCEPTANCE_CHECKLIST.md).
+
+The original dirty working tree and approved `phase1/commercial-foundation` artifact are preserved. The integrated development branch is the review candidate. Hosted migration application, production deployment and commercial status promotion have not been performed.
+
 ## FIN-01 Issue standalone invoice and collect two instalments
 
 | Field | Requirement |
@@ -121,7 +139,7 @@ Phase 1B.1 added catalog classification, refreshed Auth configuration evidence a
 
 Sprint 1 implemented additional local controls for FIN-001, FIN-002, FIN-003, FIN-004 and FIN-020. The existing classifications and verified workflow count are unchanged pending hosted-equivalent integration and accountant acceptance. [Accounting architecture](../finance/ACCOUNTING_ARCHITECTURE.md) · [Sprint 1 QA](../qa/PHASE_1C_SPRINT_1_TEST_REPORT.md)
 
-Sprint 2 advanced FIN-005, FIN-007, FIN-009, FIN-010 and FIN-011 in isolated scope. FIN-006 and FIN-008 remain open. No commercial workflow promotion. [Sprint 2 QA](../qa/PHASE_1C_SPRINT_2_TEST_REPORT.md)
+The historical Sprint 2 checkpoint advanced FIN-005, FIN-007, FIN-009, FIN-010 and FIN-011 while FIN-006 and FIN-008 were still open. The Sprint 2B delivery record above supersedes that implementation checkpoint. Commercial classifications remain subject to the release gates. [Historical Sprint 2 QA](../qa/PHASE_1C_SPRINT_2_TEST_REPORT.md)
 
 ## SAL-01 Draft, issue and list a standard sales invoice
 

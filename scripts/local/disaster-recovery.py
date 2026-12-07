@@ -23,6 +23,7 @@ SOURCE = 'erpx-ai-sprint2b-20261205'
 TARGET = 'erpx-ai-sprint2b-dr-20261205'
 WORK = ROOT / '.tmp/recovery-target'
 DEST = ROOT / '.tmp/infrastructure/recovery'
+INITIAL_DEST = DEST
 NETWORK = 'erpx-sprint2b-dr-20261205'
 spec = importlib.util.spec_from_file_location('local_runtime', Path(__file__).with_name('supabase-runtime.py'))
 runtime = importlib.util.module_from_spec(spec)
@@ -132,6 +133,23 @@ def replay():
     prepare()
     stream_cli([configuration(), 'db', 'reset', '--workdir', str(WORK), '--yes'])
     print(json.dumps({'cleanReplay': True, 'projectId': TARGET, 'migrationFiles': len(list((WORK / 'supabase/migrations').glob('*.sql')))}))
+
+
+def replay_verified_clone():
+    # This separate operation can recycle only the previously verified disposable
+    # clone. Fresh-target replay remains strict about zero users/business rows.
+    proof(TARGET)
+    require(DEST == INITIAL_DEST / 'final', 'Verified-clone replay is reserved for the final archive set.')
+    application = json.loads((INITIAL_DEST / 'application-report.json').read_text())
+    require(application.get('passed') is True and application.get('sourceProject') == SOURCE and application.get('targetProject') == TARGET, 'A successful original-clone application rehearsal is required.')
+    expected = json.loads((INITIAL_DEST / 'source-fingerprint.private.json').read_text())
+    current = fingerprint(TARGET)
+    public = lambda value: [row for row in value['tables'] if row['table'].startswith('public.')]
+    require(public(current) == public(expected), 'The disposable clone contains changed business data; recycling refused.')
+    require(storage_files(TARGET) == json.loads((INITIAL_DEST / 'source-storage-files.private.json').read_text()), 'The disposable clone contains changed Storage files; recycling refused.')
+    prepare()
+    stream_cli([configuration(), 'db', 'reset', '--workdir', str(WORK), '--yes'])
+    print(json.dumps({'verifiedCloneReplayed': True, 'projectId': TARGET, 'migrationFiles': len(list((WORK / 'supabase/migrations').glob('*.sql'))), 'initialBackupPreserved': True, 'sourceDatabaseReset': False}))
 
 
 def status():
@@ -314,11 +332,28 @@ def equivalent_fingerprints(expected, actual):
     return {'effectivePrivilegesMatched': True, 'unredactedConstraintsAndPoliciesMatched': True, 'normalization': ['ACL ordering and PostgreSQL owner defaults', 'Explicit varchar-literal-array to text cast distribution'], 'individuallyProvenDefinitionChanges': proven, 'rawPublicCatalogHashMatched': expected['catalogHash'] == actual['catalogHash'], 'rawSecurityHashMatched': expected['securityHash'] == actual['securityHash']}
 
 
+def verify_existing_storage(files, retry):
+    if not files:
+        return False
+    expected = json.loads((DEST / 'source-storage-files.private.json').read_text())
+    require(files == expected, 'Recovery Storage contains files that differ from the exact backup.')
+    if not retry:
+        require(DEST == INITIAL_DEST / 'final', 'Initial recovery requires empty Storage.')
+        application = json.loads((INITIAL_DEST / 'application-report.json').read_text())
+        require(application.get('passed') is True and application.get('sourceProject') == SOURCE and application.get('targetProject') == TARGET, 'Only the verified prior clone can reuse unchanged Storage bytes.')
+        require(files == json.loads((INITIAL_DEST / 'source-storage-files.private.json').read_text()), 'Recycled Storage differs from the verified prior snapshot.')
+    return True
+
+
 def backup():
     proof(SOURCE)
-    for name in ['local-auth-storage-edge-report.json', 'local-financial-report.json']:
+    reports = ['local-auth-storage-edge-report.json', 'local-financial-report.json']
+    if DEST == INITIAL_DEST / 'final':
+        reports += ['local-financial-close-report.json', 'local-settings-guard-report.json']
+    for name in reports:
         path = ROOT / '.tmp/infrastructure' / name
-        require(path.is_file() and json.loads(path.read_text())['passed'], 'Complete actual local acceptance before recovery backup: ' + name)
+        evidence = json.loads(path.read_text()) if path.is_file() else {}
+        require(evidence.get('passed') is True and evidence.get('projectId') == SOURCE, 'Complete matching actual local acceptance before recovery backup: ' + name)
     DEST.mkdir(parents=True, exist_ok=True)
     require(not (DEST / 'backup-manifest.json').exists(), 'A recovery backup already exists; retain it and use the existing snapshot.')
     paused = services(SOURCE, stop=False)
@@ -352,7 +387,7 @@ def restore(retry=False):
     else:
         require(all(sql(TARGET, 'SELECT count(*) FROM ' + table).strip() == '0' for table in ['auth.users','public.companies','storage.objects']), 'The recovery target must be empty and disposable.')
     target_files = storage_files(TARGET)
-    require(not target_files or (retry and target_files == json.loads((DEST / 'source-storage-files.private.json').read_text())), 'Recovery Storage must be empty or contain only the exact previously restored backup.')
+    reused_storage = verify_existing_storage(target_files, retry)
     for entry in [manifest['database'], manifest['storage']]:
         path = DEST / entry['file']
         require(path.parent == DEST and path.name in ['database.private.dump', 'storage.private.tar.gz'] and path.is_file() and not path.is_symlink(), 'Unsafe recovery archive path.')
@@ -387,7 +422,7 @@ def restore(retry=False):
         runtime.secure_write(DEST / 'restored-fingerprint.private.json', json.dumps(actual, indent=2))
         require(storage_files(TARGET) == json.loads((DEST / 'source-storage-files.private.json').read_text()), 'Restored Storage file bytes or file inventory differ.')
         success = True
-        report = {'format': 'erpx_local_recovery_report_v1', 'passed': True, 'sourceProject': SOURCE, 'targetProject': TARGET, 'restoredAt': datetime.now(timezone.utc).isoformat(), 'databaseAndBytesRecoverySeconds': round(time.monotonic() - started, 3), 'tablesMatched': len(actual['tables']), 'sequencesMatched': len(actual['sequences']), 'authHashesMatched': True, 'storageMetadataMatched': True, 'storagePhysicalArchiveRestored': True, 'allStorageFileHashesMatched': True, 'catalogPoliciesGrantsMatched': True, 'allApplicationSchemaSecurityMatched': True, 'catalogComparison': equivalence, 'retryOfOwnedSyntheticCopy': retry, 'globalRolePasswordsCopied': False, 'applicationVerification': 'pending_real_login_storage_and_replay'}
+        report = {'format': 'erpx_local_recovery_report_v1', 'passed': True, 'sourceProject': SOURCE, 'targetProject': TARGET, 'restoredAt': datetime.now(timezone.utc).isoformat(), 'databaseAndBytesRecoverySeconds': round(time.monotonic() - started, 3), 'tablesMatched': len(actual['tables']), 'sequencesMatched': len(actual['sequences']), 'authHashesMatched': True, 'storageMetadataMatched': True, 'storagePhysicalArchiveRestored': True, 'allStorageFileHashesMatched': True, 'preExistingKnownStorageBytesReused': reused_storage, 'catalogPoliciesGrantsMatched': True, 'allApplicationSchemaSecurityMatched': True, 'catalogComparison': equivalence, 'retryOfOwnedSyntheticCopy': retry, 'globalRolePasswordsCopied': False, 'applicationVerification': 'pending_real_login_storage_and_replay'}
         (DEST / 'recovery-report.json').write_text(json.dumps(report, indent=2))
         print(json.dumps(report))
     finally:
@@ -408,13 +443,17 @@ def resume():
 
 
 def main():
+    global DEST
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation', nargs='?', default='plan', choices=['plan','prepare','start','replay','status','backup','restore','retry-restore','resume'])
+    parser.add_argument('operation', nargs='?', default='plan', choices=['plan','prepare','start','replay','replay-verified-clone','status','backup','restore','retry-restore','resume'])
+    parser.add_argument('--archive-set', choices=['initial','final'], default='initial')
     args = parser.parse_args()
+    if args.archive_set == 'final':
+        DEST = INITIAL_DEST / 'final'
     if args.operation == 'plan':
         print(json.dumps({'mode': 'offline_plan', 'sourceProject': SOURCE, 'recoveryProject': TARGET, 'hostedRequests': False, 'writesPerformed': False, 'configRead': False}))
         return
-    {'prepare': prepare, 'start': start, 'replay': replay, 'status': status, 'backup': backup, 'restore': restore, 'retry-restore': lambda: restore(retry=True), 'resume': resume}[args.operation]()
+    {'prepare': prepare, 'start': start, 'replay': replay, 'replay-verified-clone': replay_verified_clone, 'status': status, 'backup': backup, 'restore': restore, 'retry-restore': lambda: restore(retry=True), 'resume': resume}[args.operation]()
 
 
 if __name__ == '__main__':

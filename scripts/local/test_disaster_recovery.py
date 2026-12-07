@@ -14,6 +14,32 @@ spec.loader.exec_module(recovery)
 
 
 class RecoveryGuards(unittest.TestCase):
+    def test_final_storage_reuse_requires_exact_previously_verified_file_inventory(self):
+        with tempfile.TemporaryDirectory() as folder:
+            initial = Path(folder)
+            final = initial / 'final'
+            final.mkdir()
+            files = [{'file':'stub/owned/data','sha256':'a'*64}]
+            for directory in [initial, final]: (directory / 'source-storage-files.private.json').write_text(json.dumps(files))
+            (initial / 'application-report.json').write_text(json.dumps({'passed':True,'sourceProject':recovery.SOURCE,'targetProject':recovery.TARGET}))
+            with patch.object(recovery, 'INITIAL_DEST', initial), patch.object(recovery, 'DEST', final):
+                self.assertTrue(recovery.verify_existing_storage(files, False))
+                with self.assertRaisesRegex(RuntimeError, 'differ from the exact backup'): recovery.verify_existing_storage([{'file':'other','sha256':'a'*64}], False)
+                (initial / 'application-report.json').write_text(json.dumps({'passed':False}))
+                with self.assertRaisesRegex(RuntimeError, 'verified prior clone'): recovery.verify_existing_storage(files, False)
+
+    def test_verified_clone_recycling_refuses_changed_business_data(self):
+        with tempfile.TemporaryDirectory() as folder:
+            initial = Path(folder)
+            (initial / 'application-report.json').write_text(json.dumps({'passed':True,'sourceProject':recovery.SOURCE,'targetProject':recovery.TARGET}))
+            original = {'tables':[{'table':'public.journal_entries','rows':7,'contentHash':'original'}]}
+            changed = {'tables':[{'table':'public.journal_entries','rows':8,'contentHash':'changed'}]}
+            (initial / 'source-fingerprint.private.json').write_text(json.dumps(original))
+            with patch.object(recovery, 'INITIAL_DEST', initial), patch.object(recovery, 'DEST', initial / 'final'), patch.object(recovery, 'proof'), patch.object(recovery, 'fingerprint', return_value=changed), patch.object(recovery, 'prepare') as prepare, patch.object(recovery, 'stream_cli') as cli:
+                with self.assertRaisesRegex(RuntimeError, 'changed business data'): recovery.replay_verified_clone()
+                prepare.assert_not_called()
+                cli.assert_not_called()
+
     def test_acl_order_defaults_and_grant_options(self):
         self.assertEqual(recovery.normalized_acl('{postgres=UC/postgres,authenticated=U/postgres}', 'postgres', 'n'), recovery.normalized_acl('{authenticated=U/postgres,postgres=UC/postgres}', 'postgres', 'n'))
         self.assertEqual(recovery.normalized_acl(None, 'postgres', 'n'), recovery.normalized_acl('{postgres=UC/postgres}', 'postgres', 'n'))
