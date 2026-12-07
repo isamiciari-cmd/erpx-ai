@@ -34,13 +34,14 @@
   },
   "native_pg17_checkpoint": {
     "engine": "PostgreSQL 17.12 local versus frozen hosted PostgreSQL 17.11",
-    "local_migration_count": 34,
+    "local_migration_count": 35,
     "hosted_access_performed": false,
     "before": { "schema_differences": 434, "grant_differences": 388, "canonical_relations": 46, "observed_relations": 53, "canonical_custom_routines": 36, "observed_custom_routines": 33 },
-    "after": { "schema_differences": 492, "grant_differences": 541, "canonical_relations": 71, "observed_relations": 53, "canonical_custom_routines": 68, "observed_custom_routines": 33 },
-    "evidence": [".tmp/infrastructure/native-catalog-before.json", ".tmp/infrastructure/native-catalog-after-34.json", ".tmp/infrastructure/native-parity-before.json", ".tmp/infrastructure/native-parity-after-34.json", ".tmp/infrastructure/native-delta-33-34.json"],
-    "previous_33_to_final_34": { "schema_differences": 1, "grant_differences": 0, "relation_changes": 0, "changed_routine": "receivable_aging(p_company uuid, p_as_of date, p_customer uuid)", "changed_field": "definition_hash", "previous_capture_preserved": ".tmp/infrastructure/native-catalog-after-33.json" },
-    "disposition": "Seven identity/KV relations recovered; financial_periods was already in native baseline, with 18 more intentional financial-engine relations added. Six unused hosted legacy relations remain absent and five original canonical-only relations remain. Raw metadata differences are not zero or proof of semantic incompatibility. Aggregate comparison counts are unchanged from migration33, but receivable_aging definition changed. This checkpoint must not be relabeled as a later migration count."
+    "after": { "schema_differences": 490, "grant_differences": 541, "canonical_relations": 71, "observed_relations": 53, "canonical_custom_routines": 68, "observed_custom_routines": 33 },
+    "evidence": [".tmp/infrastructure/native-catalog-before.json", ".tmp/infrastructure/native-catalog-after-35.json", ".tmp/infrastructure/native-parity-before.json", ".tmp/infrastructure/native-parity-after-35.json", ".tmp/infrastructure/native-delta-33-34.json", ".tmp/infrastructure/native-delta-34-35.json"],
+    "previous_33_to_34": { "schema_differences": 1, "grant_differences": 0, "relation_changes": 0, "changed_routine": "receivable_aging(p_company uuid, p_as_of date, p_customer uuid)", "changed_field": "definition_hash", "previous_capture_preserved": ".tmp/infrastructure/native-catalog-after-33.json" },
+    "previous_34_to_final_35": { "schema_differences": 3, "grant_differences": 0, "relation_changes": 0, "changed_routines": [{ "name": "set_updated_at()", "fields": ["definition_hash", "config_keys", "config_hash"] }, { "name": "update_updated_at_column()", "fields": ["definition_hash", "config_keys", "config_hash"] }, { "name": "update_company_settings(p_company_id uuid, p_name text, p_legal_name text, p_tax_id text, p_currency text, p_timezone text)", "fields": ["definition_hash", "config_hash"] }], "optional_generate_product_item_code_present": false, "previous_capture_preserved": ".tmp/infrastructure/native-catalog-after-34.json" },
+    "disposition": "Seven identity/KV relations recovered; financial_periods was already in native baseline, with 18 more intentional financial-engine relations added. Six unused hosted legacy relations remain absent and five original canonical-only relations remain. Raw metadata differences are not zero or proof of semantic incompatibility. Migration35 changes exactly three routine definitions/search-path configurations, with no ACL or relation drift from34. The optional item-code function is absent natively. This checkpoint must not be relabeled as a later migration count."
   },
   "totals": {
     "structural": {

@@ -181,11 +181,11 @@ The integrated Docker stack is PostgreSQL **17.12**, compared offline to the
 same frozen PostgreSQL **17.11** hosted catalog. Read-only native captures are
 kept separate from the PGlite/PostgreSQL 18 comparison above:
 
-| Dimension | Native baseline | Integrated after 34 migrations |
+| Dimension | Native baseline | Integrated after 35 migrations |
 |---|---:|---:|
 | Public relations | 46 | 71 |
 | Frozen hosted relations | 53 | 53 |
-| Structural differences, raw | 434 | 492 |
+| Structural differences, raw | 434 | 490 |
 | Grant differences, raw | 388 | 541 |
 | Custom public routines | 36 | 68 |
 
@@ -199,13 +199,27 @@ listed above remain intentionally absent; the five prior canonical-only
 relations remain. Raw grant and structural differences are **not zero**, and
 changed function hashes are not a claim of semantic equivalence. Evidence:
 `.tmp/infrastructure/native-catalog-before.json`,
-`native-catalog-after-34.json`, `native-parity-before.json`, and
-`native-parity-after-34.json` in the isolated integrated target. The prior
-migration-33 capture remains preserved. Its exact delta to migration 34 is one
+`native-catalog-after-35.json`, `native-parity-before.json`, and
+`native-parity-after-35.json` in the isolated integrated target. The prior
+migration-33 and migration-34 captures remain preserved. The exact 33-to-34 delta is one
 `receivable_aging(uuid,date,uuid)` definition hash, with **zero grant or relation
 changes**. `native-delta-33-34.json` records this distinction; raw aggregate
 comparison counts happen to remain identical at 492/541 and must not obscure
-the changed routine. A later migration requires its own final capture.
+the changed routine.
+
+The final 34-to-35 capture measured exactly **three changed routine objects**
+and **zero grant or relation changes**: `set_updated_at()` and
+`update_updated_at_column()` changed definition/search-path configuration;
+`update_company_settings(uuid,text,text,text,text,text)` changed definition and
+the search-path configuration hash. The timestamp helpers now have a pinned
+search path, and settings authorization uses the active-company gate. The
+optional `generate_product_item_code()` function is **absent** from this native
+installation; no optional generator was fabricated or installed. Its conditional
+hardening path is not a native object-equivalence result. The measured final
+comparison is **490 structural / 541 grant differences**, **71 local / 53 frozen
+relations**, and **68 local / 33 frozen custom routines**. See
+`native-delta-34-35.json` for the exact three-object delta. No new hosted capture
+was queried. A later migration requires its own final capture.
 
 Actual GoTrue/REST/Storage/Edge acceptance **passed 10/10 groups** on
 2026-12-05, 19:15:27.957–19:17:39.045 UTC. The runner used **17 actual Auth
@@ -270,3 +284,26 @@ application attempt passed login and failed Storage; the later run above passed
 after services were resumed and verified healthy, without changing object
 permissions, credentials or tenant identity. These results do not authorize a
 hosted migration or commercial release.
+
+### Historical browser regression, explicitly mocked
+
+The integrated frontend also passed the unchanged historical coverage counts:
+**9/9 security checks**, **60/60 route cases**, **23/23 interactions**, and
+**1/1 document-printing/PDF workflow**. The quick UI report records 40
+screenshots, zero unknown remote requests, zero unexpected operations and zero
+page errors. These checks use `envDir:false`, synthetic Auth/HTTP responses or
+the explicit local demo/missing-configuration branches; they are separate from
+actual GoTrue, Storage and database acceptance above.
+
+The first quick run retained all 60 route passes but failed two financial
+interactions because the historical mock rejected the new read-only
+`financial_workspace` and `financial_receivable_aging` contracts and expected a
+link where the new AR table renders a cell. Its original report is retained as
+`.tmp/ui-redesign/report-before-sprint2b-adapter.json`. The adapter admits only
+the same synthetic company and exact read arguments, supplies a complete native
+workspace response, and checks the exact invoice cell, outstanding amount,
+remaining invoicing link and overflow. No interaction or failure assertion was
+removed and no frontend was changed. Final evidence is
+`.tmp/historical-browser-summary.json`, `.tmp/ui-redesign/report.json`,
+`.tmp/security-smoke/report.json`, `.tmp/document-printing/report.json` and the
+local `invoice.pdf` in the document-printing directory.
