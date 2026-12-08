@@ -39,6 +39,7 @@ jobs:
       - run: node --test scripts/local-recovery-acceptance.test.mjs
       - run: python scripts/local/test_disaster_recovery.py
       - run: node --test scripts/local/docker-socket-config.test.mjs
+      - run: node --test scripts/local/ci-service-diagnostics.test.mjs
       - run: node database/tests/historical-coverage-reconciliation.mjs
       - run: node --test scripts/local-financial-acceptance.test.mjs scripts/local-financial-browser.test.mjs scripts/local-financial-close-acceptance.test.mjs scripts/local-final-recovery-acceptance.test.mjs scripts/local-settings-guard-acceptance.test.mjs
       - uses: denoland/setup-deno@v2
@@ -99,6 +100,9 @@ jobs:
           python scripts/local/supabase-runtime.py status
       - name: Real GoTrue, REST, Storage and Edge acceptance
         run: node scripts/local-supabase-acceptance.mjs --run --config .tmp/infrastructure/local-runtime.private.json
+      - name: Diagnose owned local services without retrying failed acceptance
+        if: failure()
+        run: node scripts/local/ci-service-diagnostics.mjs --collect
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -106,4 +110,5 @@ jobs:
           path: |
             .tmp/infrastructure/local-auth-storage-edge-report.json
             .tmp/infrastructure/startup.sanitized.log
+            .tmp/infrastructure/ci-service-diagnostics.json
           if-no-files-found: ignore
