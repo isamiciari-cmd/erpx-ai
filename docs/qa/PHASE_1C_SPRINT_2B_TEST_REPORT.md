@@ -185,6 +185,8 @@ Docker Desktop **4.101.0** مع WSL2، Engine **29.10.1**، Compose **5.8.1**، 
 
 ## 19. روابط GitHub Actions CI
 
+تحديث 2026-12-08: نجحت وظيفتا `validate` و`dependency-audit` للمرشح `85beaf493e2840c08b5b6a18d3569588e9d2dc19` في [التشغيل 47855376559](https://github.com/isamiciari-cmd/erpx-ai/actions/runs/47855376559). توقفت وظيفة Supabase الفعلية قبل اختبارات Auth بسبب تكرار ربط مقبس Docker الموجود أصلًا على Linux. عولج السبب بإعادة استخدام الربط المحلي المتحقق منه مع خمس حالات حماية تمنع تكراره أو قبول مصدر مختلف. تُراجع نتيجة CI للالتزام المصحح نفسه قبل تسليم القبول النهائي.
+
 أكد المنسق اكتمال التشغيلين بنجاح على SHA **`d1c32e4ed9b3335da5de6528da5b0500950ec6f1`**، مع نجاح وظيفتي `validate` و`dependency-audit` في كليهما. لقطة in_progress الأقدم ليست الحالة النهائية:
 
 - [مالية — run 47851398882](https://github.com/isamiciari-cmd/erpx-ai/actions/runs/47851398882).

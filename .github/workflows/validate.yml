@@ -38,6 +38,7 @@ jobs:
       - run: node --test scripts/local-supabase-acceptance.test.mjs
       - run: node --test scripts/local-recovery-acceptance.test.mjs
       - run: python scripts/local/test_disaster_recovery.py
+      - run: node --test scripts/local/docker-socket-config.test.mjs
       - run: node database/tests/historical-coverage-reconciliation.mjs
       - run: node --test scripts/local-financial-acceptance.test.mjs scripts/local-financial-browser.test.mjs scripts/local-financial-close-acceptance.test.mjs scripts/local-final-recovery-acceptance.test.mjs scripts/local-settings-guard-acceptance.test.mjs
       - uses: denoland/setup-deno@v2

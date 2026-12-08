@@ -6,6 +6,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
+import { withLocalDockerSocket } from './docker-socket-config.mjs';
 
 const repository = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const recovery = process.argv.includes('--recovery');
@@ -85,12 +86,12 @@ async function repair(name, apply) {
   if (!apply) return { name, loopbackBindingRequired: needsBinding, localSocketRequired: needsSocket, ...(auth ? { tokenTtlSeconds: configuredTtl } : {}), applied: false };
 
   const configuration = Object.fromEntries(['Image','Hostname','User','Env','Cmd','Entrypoint','WorkingDir','Labels','Volumes','ExposedPorts','Healthcheck','StopSignal'].filter(key => previous.Config[key] != null).map(key => [key, previous.Config[key]]));
-  const host = structuredClone(previous.HostConfig);
+  let host = structuredClone(previous.HostConfig);
   if (needsTtl) configuration.Env = configuration.Env.filter(entry => !entry.startsWith('GOTRUE_JWT_EXP=')).concat('GOTRUE_JWT_EXP=' + configuredTtl);
   for (const entries of Object.values(host.PortBindings || {})) for (const entry of entries || []) entry.HostIp = '127.0.0.1';
   if (needsSocket) {
     configuration.Env = previous.Config.Env.filter(entry => !entry.startsWith('DOCKER_HOST=')).concat('DOCKER_HOST=unix:///var/run/docker.sock');
-    host.Binds = [...(host.Binds || []), '/var/run/docker.sock:/var/run/docker.sock:ro'];
+    host = withLocalDockerSocket(host);
   }
   const networks = Object.entries(previous.NetworkSettings.Networks);
   const endpointConfig = Object.fromEntries(networks.map(([network, settings]) => [network, { Aliases: (settings.Aliases || []).filter(alias => alias !== previous.Id.slice(0,12)), ...(settings.DriverOpts ? { DriverOpts: settings.DriverOpts } : {}) }]));
