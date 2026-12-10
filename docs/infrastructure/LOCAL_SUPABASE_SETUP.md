@@ -1,6 +1,6 @@
 # Isolated local Supabase setup
 
-Status checkpoint: **2026-12-06, Asia/Riyadh**. These commands describe the dedicated local integration environment. They do not target the original working tree or a hosted Supabase project. [Recovery status](DISASTER_RECOVERY_PLAN.md) is recorded separately and is not yet accepted at this checkpoint.
+Status checkpoint: **2026-12-07, Asia/Riyadh**. These commands describe the dedicated local integration environment. They do not target the original working tree or a hosted Supabase project. The final **35-migration post-close recovery passed**, with actual application evidence recorded separately in the [recovery plan](DISASTER_RECOVERY_PLAN.md).
 
 ## Workspaces and pinned identity
 
@@ -74,7 +74,7 @@ The wrapper sanitizes inherited hosted/provider variables and logs, sets the loc
 
 ## Migration replay and application
 
-The accepted financial/browser/annual-close checkpoint used **34 migrations** through `20261205010006`. The additional reviewed `20261205010007` restores two demonstrated security/upgrade guards; its final clean 35-migration replay and actual settings-denial regression are separate owner-run validation. Migration replay stays enabled; security controls are not disabled for startup. Canonical files are in `supabase/migrations/`; historical SQL is not indiscriminately applied to an existing database.
+The first financial/browser/annual-close checkpoint used **34 migrations** through `20261205010006`. The additional reviewed `20261205010007` restores two demonstrated security/upgrade guards. Final clean replay of **35 migrations** passed, as did the real Auth suspended-company settings-denial regression and post-close restore/application proof. Migration replay stays enabled; security controls are not disabled for startup. Canonical files are in `supabase/migrations/`; historical SQL is not indiscriminately applied to an existing database.
 
 For an additive local migration after reviewing the target and its marker:
 
@@ -119,7 +119,9 @@ node database/tests/historical-coverage-reconciliation.mjs
 
 The financial SQL suites report 18, nine and five test groups. Separate native PostgreSQL tests passed 18 and nine groups with concurrent independent connections. The eight-group historical reconciliation runner passed against canonical 34 plus 10007 in disposable PGlite; it recovers eight omitted historical intents and strengthens checkout/settings assertions without running original-tree tests or applying unadopted SQL files. Those SQL identities are explicitly separate from the actual local GoTrue evidence.
 
-Actual runners default to offline plans. Financial credentials remain in a CurrentUser DPAPI-sealed, owner/SYSTEM-only fixture rather than plaintext reports. The [integrated acceptance report](../qa/INTEGRATED_FINANCIAL_ACCEPTANCE.md) records which paths were verified through SQL, real Auth and UI. On 2026-12-06, the separate full UI seven-operation cycle passed with the original scenario unchanged; the 34-migration pre-close recovery passed (9.95-second database/byte restore plus seven real restored-application checks); and native GoTrue annual closing subsequently passed with retained credit 975, a locked year and exact replay. The final 35-migration post-close recovery and exact-revision CI remain separate evidence. These local results do not grant production or accountant approval.
+Actual runners default to offline plans. Financial credentials remain in a CurrentUser DPAPI-sealed, owner/SYSTEM-only fixture rather than plaintext reports. The [integrated acceptance report](../qa/INTEGRATED_FINANCIAL_ACCEPTANCE.md) records SQL versus real Auth/UI evidence. The separate full UI seven-operation cycle preserved the original scenario; the pre-close DR34 passed in 9.95 seconds; native GoTrue annual closing passed with retained credit 975, year lock and replay. Final DR35 then passed in **14.999 seconds** with **7/7 actual restored-application checks**, the same original passwords, 12,425 post-close trial balance and eight unchanged journals on exact close replay. Development-branch CI passed; the owner's delivery records the final integrated SHA/run. These local results do not grant production or accountant approval.
+
+The current local Auth JWT lifetime is **900 seconds**, avoiding the SDK's 90-second refresh margin during browser access hydration. The earlier actual expiration acceptance used a 90-second token and is retained separately; it proved REST 401 and Auth 403/bad_jwt after real expiry plus the measured margin. Do not describe the current runtime as still using the short test lifetime.
 
 The prepared suspended-company settings guard uses the existing original synthetic company and restores its active status in `finally`. Its default plan reads no runtime/fixture or network state:
 
@@ -128,4 +130,4 @@ node scripts/local-settings-guard-acceptance.mjs --plan
 node --test scripts/local-settings-guard-acceptance.test.mjs
 ```
 
-Only the integration owner executes `--run --config .tmp/infrastructure/local-runtime.private.json`, after applying 10007 and verifying the matching financial/annual reports. It uses the real sealed administrator session, a service-role update restricted to that synthetic company's temporary status, and independent read-only evidence for no company-name, settings-audit or financial fact changes. Prepared/mock success is not an actual denial result.
+Only the integration owner executes `--run --config .tmp/infrastructure/local-runtime.private.json`, after applying 10007 and verifying matching financial/annual reports. The actual run passed on 2026-12-07: real sealed administrator, 42501 denial, exact synthetic company restored active, no business-field/settings-audit/financial-hash change and eight journals unchanged. Its service-role scope was only temporary synthetic-company status. `local-settings-guard-report.json` supplies this actual proof separately from mock success.
