@@ -7,7 +7,7 @@ export const companyInfoSchema = z.object({
   vatNumber: z.string().optional(),
   businessSector: z.string().min(1, 'Business sector is required'),
   companySize: z.enum(['1-10', '11-50', '51-200', '201-500', '500+'], {
-    required_error: 'Please select company size',
+    error: (issue) => issue.input === undefined ? 'Please select company size' : undefined,
   }),
   country: z.string().min(1, 'Country is required'),
   city: z.string().min(1, 'City is required'),
@@ -39,7 +39,7 @@ export const adminUserSchema = z
 // Subscription Schema
 export const subscriptionSchema = z.object({
   plan: z.enum(['trial', 'monthly', 'yearly'], {
-    required_error: 'Please select a subscription plan',
+    error: (issue) => issue.input === undefined ? 'Please select a subscription plan' : undefined,
   }),
   numberOfBranches: z.number().min(1, 'Number of branches must be at least 1'),
   numberOfUsers: z.number().min(1, 'Number of users must be at least 1'),

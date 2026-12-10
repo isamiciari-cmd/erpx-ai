@@ -1,3 +1,4 @@
+import { resolveVercelCli } from './vercel-cli-resolver.mjs';
 // Read-only Vercel diagnosis plus optional LOCAL preparation of two public-value
 // PATCH bodies. This program has no remote mutation path and never prints values.
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ const args = process.argv.slice(2);
 assert(args.length === 0 || (args.length === 1 && args[0] === '--prepare'),
   'Usage: node scripts/reconcile-vercel-public-env.mjs [--prepare]. No live write option exists.');
 const directory = path.join(root, '.tmp/release-acceptance');
-const cli = path.join(root, 'node_modules/vercel/dist/vc.js');
+const cli = resolveVercelCli(root);
 
 function api(endpoint) {
   // CLI owns its login credentials; do not read them or add tokens to arguments.

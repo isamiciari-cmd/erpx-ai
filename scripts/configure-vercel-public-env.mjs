@@ -1,3 +1,4 @@
+import { resolveVercelCli } from './vercel-cli-resolver.mjs';
 import {readFile,writeFile,mkdir} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
@@ -14,7 +15,7 @@ let payload;try{payload=JSON.parse(Buffer.from(values.VITE_SUPABASE_ANON_KEY.spl
 if(payload.role!=='anon'||payload.ref!=='svxmlejmhlocsjjtftxd')throw Error('Only the matching anonymous browser key can be configured.');
 if(process.argv[2]==='--apply'){
  for(const[name,value]of Object.entries(values)){
-  const result=spawnSync(process.execPath,[path.join(root,'node_modules/vercel/dist/index.js'),'env','update',name,'production','--yes','--scope',team,'--no-color'],{cwd:root,input:value+'\n',encoding:'utf8',maxBuffer:1024*1024});
+  const result=spawnSync(process.execPath,[resolveVercelCli(root),'env','update',name,'production','--yes','--scope',team,'--no-color'],{cwd:root,input:value+'\n',encoding:'utf8',maxBuffer:1024*1024});
   await mkdir(path.join(root,'.tmp/release-acceptance'),{recursive:true});
   await writeFile(path.join(root,'.tmp/release-acceptance','env-update-'+name+'.private.log'),(result.stdout||'')+'\n'+(result.stderr||''));
   if(/action_required/.test(result.stdout||''))throw Error('The CLI requested an additional noninteractive input; no completed update confirmed.');
